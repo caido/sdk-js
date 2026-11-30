@@ -47,6 +47,21 @@ describe("withUserAgent", () => {
     expect(getSentHeaders(fetchFn).get("User-Agent")).toBe("request-agent");
   });
 
+  it("replaces the headers of a Request input with the call headers", async () => {
+    const fetchFn = createFetch();
+    const request = new Request("http://localhost:8080", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+
+    await withUserAgent(fetchFn, "my-agent")(request, { headers: {} });
+
+    const headers = getSentHeaders(fetchFn);
+    expect(headers.get("Content-Type")).toBeNull();
+    expect(headers.get("User-Agent")).toBe("my-agent");
+  });
+
   it("lets the call headers override the user agent", async () => {
     const fetchFn = createFetch();
 
