@@ -1,4 +1,4 @@
-import { mapToDnsRewrite } from "@/convert/dnsRewrite.js";
+import { mapToDNSRewrite } from "@/convert/dnsRewrite.js";
 import {
   CreateDnsRewriteDocument,
   type GraphQLClient,
@@ -40,6 +40,6 @@ export class DNSRewriteSDK {
       handleGraphQLError(payload.error);
     }
 
-    return mapToDnsRewrite(payload.rewrite!);
+    return mapToDNSRewrite(payload.rewrite!);
   }
 }
