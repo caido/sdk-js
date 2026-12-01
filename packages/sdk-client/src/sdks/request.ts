@@ -186,17 +186,11 @@ export class RequestSDK {
         parentId: options.parentId,
         sni: options.sni,
       },
-      includeRequestRaw: true,
-      includeResponseRaw: true,
     });
-    const payload = result.createRequest;
-    if (isPresent(payload.error)) {
-      handleGraphQLError(payload.error);
-    }
-    const request = payload.request;
+    const request = await this.get(result.createRequest.id);
     if (isAbsent(request)) {
       throw new Error("createRequest returned no request");
     }
-    return mapToRequestResponseOpt(request);
+    return request;
   }
 }

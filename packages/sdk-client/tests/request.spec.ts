@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createMockRequest } from "./utils.js";
+import { bytes, createMockRequest } from "./utils.js";
 
 describe("Request", () => {
   it("should list requests matching an HTTPQL filter", async () => {
@@ -33,5 +33,26 @@ describe("Request", () => {
     expect(nextResponse!.edges.length).toBe(1);
     expect(nextResponse!.pageInfo.hasNextPage).toBe(false);
     expect(nextResponse!.edges[0]!.node.request.id).toBe("1");
+  });
+
+  it("should be able to create a request", async (ctx) => {
+    ctx.skip(
+      !(await caido.version.gte("0.57.0")),
+      "createRequest exists since Caido 0.57",
+    );
+
+    const created = await caido.request.create({
+      host: "example.com",
+      method: "GET",
+      path: "/created",
+      port: 80,
+      query: "",
+      raw: bytes("GET /created HTTP/1.1\r\nHost: example.com\r\n\r\n"),
+      alteration: "NONE",
+      source: "IMPORT",
+    });
+
+    expect(created.request.host).toBe("example.com");
+    expect(created.request.path).toBe("/created");
   });
 });
