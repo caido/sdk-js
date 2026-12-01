@@ -80,9 +80,6 @@ importers:
       '@caido/schema-proxy':
         specifier: 0.60.0
         version: 0.60.0
-      '@caido/schema-proxy-v0.56':
-        specifier: npm:@caido/schema-proxy@0.56.0
-        version: '@caido/schema-proxy@0.56.0'
       '@graphql-codegen/cli':
         specifier: 5.0.3
         version: 5.0.3(@types/node@25.0.10)(graphql@16.12.0)(supports-color@7.2.0)(typescript@5.6.2)
@@ -591,9 +588,6 @@ packages:
 
   '@caido/quickjs-types@0.26.0':
     resolution: {integrity: sha512-Nnpu87fnTvVxEdLUQXAc9d763vj13GPcQEhSWireuLlDPDgxM/7dK8kZdOhGX/BhWRRZ7nUzNc3IdN+OVdsoSA==}
-
-  '@caido/schema-proxy@0.56.0':
-    resolution: {integrity: sha512-kChcDH45cQiSf1AA2t7WIC3fMKjqOnPC6Cl8aOaZYN2AI9T5ZaHVDlnzpTIX9tm+Ptq4+hfDGioyGMasgBF+Ww==}
 
   '@caido/schema-proxy@0.60.0':
     resolution: {integrity: sha512-xj3nJNLwSdD8wfxR8/Svz7IgwZqY8sutJ3S7zqqZ/hxh+KPDRJ8Slct2/CbSF0Zp1xkfGTAIU4PlViABQmpoHQ==}
@@ -4581,8 +4575,6 @@ snapshots:
       - typescript
 
   '@caido/quickjs-types@0.26.0': {}
-
-  '@caido/schema-proxy@0.56.0': {}
 
   '@caido/schema-proxy@0.60.0': {}
 
