@@ -1,5 +1,8 @@
 import { AuthManager } from "@/auth/index.js";
-import { InstanceNotReadyError } from "@/errors/index.js";
+import {
+  InstanceNotReadyError,
+  UnsupportedVersionError,
+} from "@/errors/index.js";
 import { GraphQLClient } from "@/graphql/index.js";
 import { ConsoleLogger } from "@/logger.js";
 import type { ClientOptions } from "@/options.js";
@@ -26,6 +29,7 @@ import {
   type Health,
   healthSchema,
   type ReadyOptions,
+  TransportVersion,
 } from "@/types/index.js";
 import { buildUserAgent } from "@/userAgent.js";
 import { sleep } from "@/utils/misc.js";
@@ -177,6 +181,8 @@ export class Client {
    * - Store the resulting tokens
    * - Optionally wait for the instance to be ready
    *
+   * @throws UnsupportedVersionError if the instance runs a Caido version older than 0.59.1
+   *
    * @example
    * ```typescript
    * // Default: authenticate and wait for ready with default options
@@ -192,6 +198,13 @@ export class Client {
     if (readyOption !== false) {
       await this.ready(
         typeof readyOption === "object" ? readyOption : undefined,
+      );
+    }
+
+    if (!(await this.version.gte(TransportVersion.V0_59_1))) {
+      throw new UnsupportedVersionError(
+        await this.version.get(),
+        TransportVersion.V0_59_1,
       );
     }
 
