@@ -78,8 +78,8 @@ importers:
         version: 4.3.6
     devDependencies:
       '@caido/schema-proxy':
-        specifier: 0.57.0
-        version: 0.57.0
+        specifier: 0.60.0
+        version: 0.60.0
       '@caido/schema-proxy-v0.56':
         specifier: npm:@caido/schema-proxy@0.56.0
         version: '@caido/schema-proxy@0.56.0'
@@ -595,8 +595,8 @@ packages:
   '@caido/schema-proxy@0.56.0':
     resolution: {integrity: sha512-kChcDH45cQiSf1AA2t7WIC3fMKjqOnPC6Cl8aOaZYN2AI9T5ZaHVDlnzpTIX9tm+Ptq4+hfDGioyGMasgBF+Ww==}
 
-  '@caido/schema-proxy@0.57.0':
-    resolution: {integrity: sha512-EEq6OIfk46ZZoao2U76NkFf0qYusJHv39P8InU9W4fGMA2NihDs9wuBn6o3FH2QlN7gXCp+l8wAII4ao675xVg==}
+  '@caido/schema-proxy@0.60.0':
+    resolution: {integrity: sha512-xj3nJNLwSdD8wfxR8/Svz7IgwZqY8sutJ3S7zqqZ/hxh+KPDRJ8Slct2/CbSF0Zp1xkfGTAIU4PlViABQmpoHQ==}
 
   '@caido/sdk-shared@0.2.0':
     resolution: {integrity: sha512-pgzwCZSu9R7ggOQvnmspxcZ79plCrzWZ3jcv1t4ahqdov8D5Kl0GWNQsO7oj/Bve4vH/spOR3XZefCRCDhcjbw==}
@@ -4584,7 +4584,7 @@ snapshots:
 
   '@caido/schema-proxy@0.56.0': {}
 
-  '@caido/schema-proxy@0.57.0': {}
+  '@caido/schema-proxy@0.60.0': {}
 
   '@caido/sdk-shared@0.2.0': {}
 

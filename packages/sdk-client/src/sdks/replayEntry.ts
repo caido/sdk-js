@@ -1,3 +1,4 @@
+import { OtherUserError } from "@/errors/index.js";
 import {
   type GraphQLClient,
   ReplayEntryDocument as LatestReplayEntryDocument,
@@ -104,6 +105,12 @@ export class ReplayEntry {
     switch (fragment.version) {
       case TransportVersion.V0_57: {
         const data = fragment.data;
+        if (data.__typename === "ReplayEntryHttpPipeline") {
+          throw new OtherUserError(
+            "INTERNAL",
+            "Pipeline replay entries are not supported yet",
+          );
+        }
         const http = "http" in data ? data.http : data;
         this.id = http.id;
         this.createdAt = new Date(http.createdAt);

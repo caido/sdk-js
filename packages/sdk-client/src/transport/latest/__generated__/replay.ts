@@ -40,7 +40,7 @@ export type ReplayEntryHttpFullFragment = {
       }
     | undefined
     | null;
-  session: { id: string } | { id: string };
+  session: { id: string } | { id: string } | { id: string };
   settings: {
     placeholders: Array<{
       __typename: "ReplayPlaceholder";
@@ -110,7 +110,7 @@ export type ReplayEntryWsFullFragment = {
         }
       | undefined
       | null;
-    session: { id: string } | { id: string };
+    session: { id: string } | { id: string } | { id: string };
     settings: {
       placeholders: Array<{
         __typename: "ReplayPlaceholder";
@@ -135,7 +135,7 @@ export type ReplayEntryWsFullFragment = {
       }>;
     };
   };
-  session: { id: string } | { id: string };
+  session: { id: string } | { id: string } | { id: string };
 };
 
 export type ReplayEntryFull_ReplayEntryHttp_Fragment = {
@@ -177,7 +177,7 @@ export type ReplayEntryFull_ReplayEntryHttp_Fragment = {
       }
     | undefined
     | null;
-  session: { id: string } | { id: string };
+  session: { id: string } | { id: string } | { id: string };
   settings: {
     placeholders: Array<{
       __typename: "ReplayPlaceholder";
@@ -201,6 +201,10 @@ export type ReplayEntryFull_ReplayEntryHttp_Fragment = {
       }>;
     }>;
   };
+};
+
+export type ReplayEntryFull_ReplayEntryHttpPipeline_Fragment = {
+  __typename: "ReplayEntryHttpPipeline";
 };
 
 export type ReplayEntryFull_ReplayEntryWs_Fragment = {
@@ -247,7 +251,7 @@ export type ReplayEntryFull_ReplayEntryWs_Fragment = {
         }
       | undefined
       | null;
-    session: { id: string } | { id: string };
+    session: { id: string } | { id: string } | { id: string };
     settings: {
       placeholders: Array<{
         __typename: "ReplayPlaceholder";
@@ -272,11 +276,12 @@ export type ReplayEntryFull_ReplayEntryWs_Fragment = {
       }>;
     };
   };
-  session: { id: string } | { id: string };
+  session: { id: string } | { id: string } | { id: string };
 };
 
 export type ReplayEntryFullFragment =
   | ReplayEntryFull_ReplayEntryHttp_Fragment
+  | ReplayEntryFull_ReplayEntryHttpPipeline_Fragment
   | ReplayEntryFull_ReplayEntryWs_Fragment;
 
 export type ReplayPlaceholderFullFragment = {
@@ -343,8 +348,15 @@ export type ReplaySessionHttpMetaFragment = {
   id: string;
   name: string;
   collection: { id: string };
-  activeEntry?: { id: string } | { id: string } | undefined | null;
-  entries: { edges: Array<{ node: { id: string } | { id: string } }> };
+  activeEntry?:
+    | { id: string }
+    | { id: string }
+    | { id: string }
+    | undefined
+    | null;
+  entries: {
+    edges: Array<{ node: { id: string } | { id: string } | { id: string } }>;
+  };
   settings?:
     | { connectionClose: boolean; updateContentLength: boolean }
     | undefined
@@ -356,8 +368,31 @@ export type ReplaySessionWsMetaFragment = {
   id: string;
   name: string;
   collection: { id: string };
-  activeEntry?: { id: string } | { id: string } | undefined | null;
-  entries: { edges: Array<{ node: { id: string } | { id: string } }> };
+  activeEntry?:
+    | { id: string }
+    | { id: string }
+    | { id: string }
+    | undefined
+    | null;
+  entries: {
+    edges: Array<{ node: { id: string } | { id: string } | { id: string } }>;
+  };
+};
+
+export type ReplaySessionPipelineMetaFragment = {
+  __typename: "ReplaySessionHttpPipeline";
+  id: string;
+  name: string;
+  collection: { id: string };
+  activeEntry?:
+    | { id: string }
+    | { id: string }
+    | { id: string }
+    | undefined
+    | null;
+  entries: {
+    edges: Array<{ node: { id: string } | { id: string } | { id: string } }>;
+  };
 };
 
 export type ReplaySessionMeta_ReplaySessionHttp_Fragment = {
@@ -365,12 +400,35 @@ export type ReplaySessionMeta_ReplaySessionHttp_Fragment = {
   id: string;
   name: string;
   collection: { id: string };
-  activeEntry?: { id: string } | { id: string } | undefined | null;
-  entries: { edges: Array<{ node: { id: string } | { id: string } }> };
+  activeEntry?:
+    | { id: string }
+    | { id: string }
+    | { id: string }
+    | undefined
+    | null;
+  entries: {
+    edges: Array<{ node: { id: string } | { id: string } | { id: string } }>;
+  };
   settings?:
     | { connectionClose: boolean; updateContentLength: boolean }
     | undefined
     | null;
+};
+
+export type ReplaySessionMeta_ReplaySessionHttpPipeline_Fragment = {
+  __typename: "ReplaySessionHttpPipeline";
+  id: string;
+  name: string;
+  collection: { id: string };
+  activeEntry?:
+    | { id: string }
+    | { id: string }
+    | { id: string }
+    | undefined
+    | null;
+  entries: {
+    edges: Array<{ node: { id: string } | { id: string } | { id: string } }>;
+  };
 };
 
 export type ReplaySessionMeta_ReplaySessionWs_Fragment = {
@@ -378,12 +436,20 @@ export type ReplaySessionMeta_ReplaySessionWs_Fragment = {
   id: string;
   name: string;
   collection: { id: string };
-  activeEntry?: { id: string } | { id: string } | undefined | null;
-  entries: { edges: Array<{ node: { id: string } | { id: string } }> };
+  activeEntry?:
+    | { id: string }
+    | { id: string }
+    | { id: string }
+    | undefined
+    | null;
+  entries: {
+    edges: Array<{ node: { id: string } | { id: string } | { id: string } }>;
+  };
 };
 
 export type ReplaySessionMetaFragment =
   | ReplaySessionMeta_ReplaySessionHttp_Fragment
+  | ReplaySessionMeta_ReplaySessionHttpPipeline_Fragment
   | ReplaySessionMeta_ReplaySessionWs_Fragment;
 
 export type ReplaySessionCollectionMetaFragment = { id: string; name: string };
@@ -437,7 +503,7 @@ export type ReplayEntryQuery = {
             }
           | undefined
           | null;
-        session: { id: string } | { id: string };
+        session: { id: string } | { id: string } | { id: string };
         settings: {
           placeholders: Array<{
             __typename: "ReplayPlaceholder";
@@ -462,6 +528,7 @@ export type ReplayEntryQuery = {
           }>;
         };
       }
+    | { __typename: "ReplayEntryHttpPipeline" }
     | {
         __typename: "ReplayEntryWs";
         createdAt: string;
@@ -506,7 +573,7 @@ export type ReplayEntryQuery = {
               }
             | undefined
             | null;
-          session: { id: string } | { id: string };
+          session: { id: string } | { id: string } | { id: string };
           settings: {
             placeholders: Array<{
               __typename: "ReplayPlaceholder";
@@ -531,7 +598,7 @@ export type ReplayEntryQuery = {
             }>;
           };
         };
-        session: { id: string } | { id: string };
+        session: { id: string } | { id: string } | { id: string };
       }
     | undefined
     | null;
@@ -554,9 +621,16 @@ export type ReplaySessionsQuery = {
             id: string;
             name: string;
             collection: { id: string };
-            activeEntry?: { id: string } | { id: string } | undefined | null;
+            activeEntry?:
+              | { id: string }
+              | { id: string }
+              | { id: string }
+              | undefined
+              | null;
             entries: {
-              edges: Array<{ node: { id: string } | { id: string } }>;
+              edges: Array<{
+                node: { id: string } | { id: string } | { id: string };
+              }>;
             };
             settings?:
               | { connectionClose: boolean; updateContentLength: boolean }
@@ -564,13 +638,37 @@ export type ReplaySessionsQuery = {
               | null;
           }
         | {
+            __typename: "ReplaySessionHttpPipeline";
+            id: string;
+            name: string;
+            collection: { id: string };
+            activeEntry?:
+              | { id: string }
+              | { id: string }
+              | { id: string }
+              | undefined
+              | null;
+            entries: {
+              edges: Array<{
+                node: { id: string } | { id: string } | { id: string };
+              }>;
+            };
+          }
+        | {
             __typename: "ReplaySessionWs";
             id: string;
             name: string;
             collection: { id: string };
-            activeEntry?: { id: string } | { id: string } | undefined | null;
+            activeEntry?:
+              | { id: string }
+              | { id: string }
+              | { id: string }
+              | undefined
+              | null;
             entries: {
-              edges: Array<{ node: { id: string } | { id: string } }>;
+              edges: Array<{
+                node: { id: string } | { id: string } | { id: string };
+              }>;
             };
           };
     }>;
@@ -597,6 +695,7 @@ export type ReplaySessionEntriesQueryVariables = Types.Exact<{
 export type ReplaySessionEntriesQuery = {
   replaySession?:
     | {
+        __typename: "ReplaySessionHttp";
         entries: {
           edges: Array<{
             cursor: string;
@@ -643,7 +742,7 @@ export type ReplaySessionEntriesQuery = {
                       }
                     | undefined
                     | null;
-                  session: { id: string } | { id: string };
+                  session: { id: string } | { id: string } | { id: string };
                   settings: {
                     placeholders: Array<{
                       __typename: "ReplayPlaceholder";
@@ -677,6 +776,7 @@ export type ReplaySessionEntriesQuery = {
                     }>;
                   };
                 }
+              | { __typename: "ReplayEntryHttpPipeline" }
               | {
                   __typename: "ReplayEntryWs";
                   createdAt: string;
@@ -724,7 +824,7 @@ export type ReplaySessionEntriesQuery = {
                         }
                       | undefined
                       | null;
-                    session: { id: string } | { id: string };
+                    session: { id: string } | { id: string } | { id: string };
                     settings: {
                       placeholders: Array<{
                         __typename: "ReplayPlaceholder";
@@ -758,7 +858,7 @@ export type ReplaySessionEntriesQuery = {
                       }>;
                     };
                   };
-                  session: { id: string } | { id: string };
+                  session: { id: string } | { id: string } | { id: string };
                 };
           }>;
           pageInfo: {
@@ -769,7 +869,9 @@ export type ReplaySessionEntriesQuery = {
           };
         };
       }
+    | { __typename: "ReplaySessionHttpPipeline" }
     | {
+        __typename: "ReplaySessionWs";
         entries: {
           edges: Array<{
             cursor: string;
@@ -816,7 +918,7 @@ export type ReplaySessionEntriesQuery = {
                       }
                     | undefined
                     | null;
-                  session: { id: string } | { id: string };
+                  session: { id: string } | { id: string } | { id: string };
                   settings: {
                     placeholders: Array<{
                       __typename: "ReplayPlaceholder";
@@ -850,6 +952,7 @@ export type ReplaySessionEntriesQuery = {
                     }>;
                   };
                 }
+              | { __typename: "ReplayEntryHttpPipeline" }
               | {
                   __typename: "ReplayEntryWs";
                   createdAt: string;
@@ -897,7 +1000,7 @@ export type ReplaySessionEntriesQuery = {
                         }
                       | undefined
                       | null;
-                    session: { id: string } | { id: string };
+                    session: { id: string } | { id: string } | { id: string };
                     settings: {
                       placeholders: Array<{
                         __typename: "ReplayPlaceholder";
@@ -931,7 +1034,7 @@ export type ReplaySessionEntriesQuery = {
                       }>;
                     };
                   };
-                  session: { id: string } | { id: string };
+                  session: { id: string } | { id: string } | { id: string };
                 };
           }>;
           pageInfo: {
@@ -957,20 +1060,55 @@ export type ReplaySessionQuery = {
         id: string;
         name: string;
         collection: { id: string };
-        activeEntry?: { id: string } | { id: string } | undefined | null;
-        entries: { edges: Array<{ node: { id: string } | { id: string } }> };
+        activeEntry?:
+          | { id: string }
+          | { id: string }
+          | { id: string }
+          | undefined
+          | null;
+        entries: {
+          edges: Array<{
+            node: { id: string } | { id: string } | { id: string };
+          }>;
+        };
         settings?:
           | { connectionClose: boolean; updateContentLength: boolean }
           | undefined
           | null;
       }
     | {
+        __typename: "ReplaySessionHttpPipeline";
+        id: string;
+        name: string;
+        collection: { id: string };
+        activeEntry?:
+          | { id: string }
+          | { id: string }
+          | { id: string }
+          | undefined
+          | null;
+        entries: {
+          edges: Array<{
+            node: { id: string } | { id: string } | { id: string };
+          }>;
+        };
+      }
+    | {
         __typename: "ReplaySessionWs";
         id: string;
         name: string;
         collection: { id: string };
-        activeEntry?: { id: string } | { id: string } | undefined | null;
-        entries: { edges: Array<{ node: { id: string } | { id: string } }> };
+        activeEntry?:
+          | { id: string }
+          | { id: string }
+          | { id: string }
+          | undefined
+          | null;
+        entries: {
+          edges: Array<{
+            node: { id: string } | { id: string } | { id: string };
+          }>;
+        };
       }
     | undefined
     | null;
@@ -1021,20 +1159,55 @@ export type CreateReplaySessionMutation = {
           id: string;
           name: string;
           collection: { id: string };
-          activeEntry?: { id: string } | { id: string } | undefined | null;
-          entries: { edges: Array<{ node: { id: string } | { id: string } }> };
+          activeEntry?:
+            | { id: string }
+            | { id: string }
+            | { id: string }
+            | undefined
+            | null;
+          entries: {
+            edges: Array<{
+              node: { id: string } | { id: string } | { id: string };
+            }>;
+          };
           settings?:
             | { connectionClose: boolean; updateContentLength: boolean }
             | undefined
             | null;
         }
       | {
+          __typename: "ReplaySessionHttpPipeline";
+          id: string;
+          name: string;
+          collection: { id: string };
+          activeEntry?:
+            | { id: string }
+            | { id: string }
+            | { id: string }
+            | undefined
+            | null;
+          entries: {
+            edges: Array<{
+              node: { id: string } | { id: string } | { id: string };
+            }>;
+          };
+        }
+      | {
           __typename: "ReplaySessionWs";
           id: string;
           name: string;
           collection: { id: string };
-          activeEntry?: { id: string } | { id: string } | undefined | null;
-          entries: { edges: Array<{ node: { id: string } | { id: string } }> };
+          activeEntry?:
+            | { id: string }
+            | { id: string }
+            | { id: string }
+            | undefined
+            | null;
+          entries: {
+            edges: Array<{
+              node: { id: string } | { id: string } | { id: string };
+            }>;
+          };
         }
       | undefined
       | null;
@@ -1080,20 +1253,55 @@ export type MoveReplaySessionMutation = {
           id: string;
           name: string;
           collection: { id: string };
-          activeEntry?: { id: string } | { id: string } | undefined | null;
-          entries: { edges: Array<{ node: { id: string } | { id: string } }> };
+          activeEntry?:
+            | { id: string }
+            | { id: string }
+            | { id: string }
+            | undefined
+            | null;
+          entries: {
+            edges: Array<{
+              node: { id: string } | { id: string } | { id: string };
+            }>;
+          };
           settings?:
             | { connectionClose: boolean; updateContentLength: boolean }
             | undefined
             | null;
         }
       | {
+          __typename: "ReplaySessionHttpPipeline";
+          id: string;
+          name: string;
+          collection: { id: string };
+          activeEntry?:
+            | { id: string }
+            | { id: string }
+            | { id: string }
+            | undefined
+            | null;
+          entries: {
+            edges: Array<{
+              node: { id: string } | { id: string } | { id: string };
+            }>;
+          };
+        }
+      | {
           __typename: "ReplaySessionWs";
           id: string;
           name: string;
           collection: { id: string };
-          activeEntry?: { id: string } | { id: string } | undefined | null;
-          entries: { edges: Array<{ node: { id: string } | { id: string } }> };
+          activeEntry?:
+            | { id: string }
+            | { id: string }
+            | { id: string }
+            | undefined
+            | null;
+          entries: {
+            edges: Array<{
+              node: { id: string } | { id: string } | { id: string };
+            }>;
+          };
         }
       | undefined
       | null;
@@ -1113,20 +1321,55 @@ export type RenameReplaySessionMutation = {
           id: string;
           name: string;
           collection: { id: string };
-          activeEntry?: { id: string } | { id: string } | undefined | null;
-          entries: { edges: Array<{ node: { id: string } | { id: string } }> };
+          activeEntry?:
+            | { id: string }
+            | { id: string }
+            | { id: string }
+            | undefined
+            | null;
+          entries: {
+            edges: Array<{
+              node: { id: string } | { id: string } | { id: string };
+            }>;
+          };
           settings?:
             | { connectionClose: boolean; updateContentLength: boolean }
             | undefined
             | null;
         }
       | {
+          __typename: "ReplaySessionHttpPipeline";
+          id: string;
+          name: string;
+          collection: { id: string };
+          activeEntry?:
+            | { id: string }
+            | { id: string }
+            | { id: string }
+            | undefined
+            | null;
+          entries: {
+            edges: Array<{
+              node: { id: string } | { id: string } | { id: string };
+            }>;
+          };
+        }
+      | {
           __typename: "ReplaySessionWs";
           id: string;
           name: string;
           collection: { id: string };
-          activeEntry?: { id: string } | { id: string } | undefined | null;
-          entries: { edges: Array<{ node: { id: string } | { id: string } }> };
+          activeEntry?:
+            | { id: string }
+            | { id: string }
+            | { id: string }
+            | undefined
+            | null;
+          entries: {
+            edges: Array<{
+              node: { id: string } | { id: string } | { id: string };
+            }>;
+          };
         }
       | undefined
       | null;
@@ -1157,20 +1400,55 @@ export type SetActiveReplaySessionEntryMutation = {
           id: string;
           name: string;
           collection: { id: string };
-          activeEntry?: { id: string } | { id: string } | undefined | null;
-          entries: { edges: Array<{ node: { id: string } | { id: string } }> };
+          activeEntry?:
+            | { id: string }
+            | { id: string }
+            | { id: string }
+            | undefined
+            | null;
+          entries: {
+            edges: Array<{
+              node: { id: string } | { id: string } | { id: string };
+            }>;
+          };
           settings?:
             | { connectionClose: boolean; updateContentLength: boolean }
             | undefined
             | null;
         }
       | {
+          __typename: "ReplaySessionHttpPipeline";
+          id: string;
+          name: string;
+          collection: { id: string };
+          activeEntry?:
+            | { id: string }
+            | { id: string }
+            | { id: string }
+            | undefined
+            | null;
+          entries: {
+            edges: Array<{
+              node: { id: string } | { id: string } | { id: string };
+            }>;
+          };
+        }
+      | {
           __typename: "ReplaySessionWs";
           id: string;
           name: string;
           collection: { id: string };
-          activeEntry?: { id: string } | { id: string } | undefined | null;
-          entries: { edges: Array<{ node: { id: string } | { id: string } }> };
+          activeEntry?:
+            | { id: string }
+            | { id: string }
+            | { id: string }
+            | undefined
+            | null;
+          entries: {
+            edges: Array<{
+              node: { id: string } | { id: string } | { id: string };
+            }>;
+          };
         }
       | undefined
       | null;
@@ -1184,7 +1462,7 @@ export type UpdateReplayEntryDraftMutationVariables = Types.Exact<{
 
 export type UpdateReplayEntryDraftMutation = {
   updateReplayEntryDraft: {
-    entry?: { id: string } | { id: string } | undefined | null;
+    entry?: { id: string } | { id: string } | { id: string } | undefined | null;
   };
 };
 
@@ -1195,7 +1473,12 @@ export type UpdateReplaySessionSettingsMutationVariables = Types.Exact<{
 
 export type UpdateReplaySessionSettingsMutation = {
   updateReplaySessionSettings: {
-    session?: { id: string } | { id: string } | undefined | null;
+    session?:
+      | { id: string }
+      | { id: string }
+      | { id: string }
+      | undefined
+      | null;
   };
 };
 
@@ -1226,7 +1509,7 @@ export type StartReplayTaskMutation = {
           __typename: "ReplayTask";
           id: string;
           createdAt: string;
-          replayEntry: { id: string } | { id: string };
+          replayEntry: { id: string } | { id: string } | { id: string };
         }
       | undefined
       | null;
@@ -2846,6 +3129,7 @@ export const ReplayEntryFullFragmentDoc = {
       selectionSet: {
         kind: "SelectionSet",
         selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
           {
             kind: "InlineFragment",
             typeCondition: {
@@ -3582,6 +3866,85 @@ export const ReplaySessionWsMetaFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<ReplaySessionWsMetaFragment, unknown>;
+export const ReplaySessionPipelineMetaFragmentDoc = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "name" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "collection" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "activeEntry" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "entries" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "last" },
+                value: { kind: "IntValue", value: "1" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "edges" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<ReplaySessionPipelineMetaFragment, unknown>;
 export const ReplaySessionMetaFragmentDoc = {
   kind: "Document",
   definitions: [
@@ -3623,6 +3986,22 @@ export const ReplaySessionMetaFragmentDoc = {
                 {
                   kind: "FragmentSpread",
                   name: { kind: "Name", value: "ReplaySessionWsMeta" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
                 },
               ],
             },
@@ -3727,6 +4106,80 @@ export const ReplaySessionMetaFragmentDoc = {
       typeCondition: {
         kind: "NamedType",
         name: { kind: "Name", value: "ReplaySessionWs" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "name" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "collection" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "activeEntry" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "entries" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "last" },
+                value: { kind: "IntValue", value: "1" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "edges" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
       },
       selectionSet: {
         kind: "SelectionSet",
@@ -4461,6 +4914,7 @@ export const ReplayEntryDocument = {
       selectionSet: {
         kind: "SelectionSet",
         selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
           {
             kind: "InlineFragment",
             typeCondition: {
@@ -4806,6 +5260,80 @@ export const ReplaySessionsDocument = {
     },
     {
       kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "name" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "collection" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "activeEntry" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "entries" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "last" },
+                value: { kind: "IntValue", value: "1" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "edges" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
       name: { kind: "Name", value: "ReplaySessionMeta" },
       typeCondition: {
         kind: "NamedType",
@@ -4842,6 +5370,22 @@ export const ReplaySessionsDocument = {
                 {
                   kind: "FragmentSpread",
                   name: { kind: "Name", value: "ReplaySessionWsMeta" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
                 },
               ],
             },
@@ -4958,6 +5502,7 @@ export const ReplaySessionEntriesDocument = {
             selectionSet: {
               kind: "SelectionSet",
               selections: [
+                { kind: "Field", name: { kind: "Name", value: "__typename" } },
                 {
                   kind: "InlineFragment",
                   typeCondition: {
@@ -5734,6 +6279,7 @@ export const ReplaySessionEntriesDocument = {
       selectionSet: {
         kind: "SelectionSet",
         selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
           {
             kind: "InlineFragment",
             typeCondition: {
@@ -5987,6 +6533,80 @@ export const ReplaySessionDocument = {
     },
     {
       kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "name" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "collection" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "activeEntry" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "entries" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "last" },
+                value: { kind: "IntValue", value: "1" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "edges" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
       name: { kind: "Name", value: "ReplaySessionMeta" },
       typeCondition: {
         kind: "NamedType",
@@ -6023,6 +6643,22 @@ export const ReplaySessionDocument = {
                 {
                   kind: "FragmentSpread",
                   name: { kind: "Name", value: "ReplaySessionWsMeta" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
                 },
               ],
             },
@@ -6509,6 +7145,80 @@ export const CreateReplaySessionDocument = {
     },
     {
       kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "name" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "collection" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "activeEntry" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "entries" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "last" },
+                value: { kind: "IntValue", value: "1" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "edges" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
       name: { kind: "Name", value: "PermissionDeniedUserErrorFull" },
       typeCondition: {
         kind: "NamedType",
@@ -6606,6 +7316,22 @@ export const CreateReplaySessionDocument = {
                 {
                   kind: "FragmentSpread",
                   name: { kind: "Name", value: "ReplaySessionWsMeta" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
                 },
               ],
             },
@@ -7051,6 +7777,80 @@ export const MoveReplaySessionDocument = {
     },
     {
       kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "name" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "collection" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "activeEntry" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "entries" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "last" },
+                value: { kind: "IntValue", value: "1" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "edges" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
       name: { kind: "Name", value: "ReplaySessionMeta" },
       typeCondition: {
         kind: "NamedType",
@@ -7087,6 +7887,22 @@ export const MoveReplaySessionDocument = {
                 {
                   kind: "FragmentSpread",
                   name: { kind: "Name", value: "ReplaySessionWsMeta" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
                 },
               ],
             },
@@ -7340,6 +8156,80 @@ export const RenameReplaySessionDocument = {
     },
     {
       kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "name" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "collection" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "activeEntry" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "entries" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "last" },
+                value: { kind: "IntValue", value: "1" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "edges" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
       name: { kind: "Name", value: "ReplaySessionMeta" },
       typeCondition: {
         kind: "NamedType",
@@ -7376,6 +8266,22 @@ export const RenameReplaySessionDocument = {
                 {
                   kind: "FragmentSpread",
                   name: { kind: "Name", value: "ReplaySessionWsMeta" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
                 },
               ],
             },
@@ -7726,6 +8632,80 @@ export const SetActiveReplaySessionEntryDocument = {
     },
     {
       kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "name" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "collection" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "activeEntry" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "entries" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "last" },
+                value: { kind: "IntValue", value: "1" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "edges" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
       name: { kind: "Name", value: "ReplaySessionMeta" },
       typeCondition: {
         kind: "NamedType",
@@ -7762,6 +8742,22 @@ export const SetActiveReplaySessionEntryDocument = {
                 {
                   kind: "FragmentSpread",
                   name: { kind: "Name", value: "ReplaySessionWsMeta" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
                 },
               ],
             },

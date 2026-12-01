@@ -161,7 +161,14 @@ export class ReplaySessionEntriesListBuilder extends ListBuilder<
         LatestReplaySessionEntriesDocument,
         variables,
       );
-      const entries = result.replaySession?.entries;
+      const session = result.replaySession;
+      if (session?.__typename === "ReplaySessionHttpPipeline") {
+        throw new OtherUserError(
+          "INTERNAL",
+          "Pipeline replay sessions are not supported yet",
+        );
+      }
+      const entries = session?.entries;
       if (isAbsent(entries)) {
         return {
           pageInfo: {

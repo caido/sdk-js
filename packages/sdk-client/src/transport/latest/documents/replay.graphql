@@ -34,6 +34,7 @@ fragment ReplayEntryWsFull on ReplayEntryWs {
 }
 
 fragment ReplayEntryFull on ReplayEntry {
+  __typename
   ... on ReplayEntryHttp {
     ...ReplayEntryHttpFull
   }
@@ -150,12 +151,34 @@ fragment ReplaySessionWsMeta on ReplaySessionWs {
   }
 }
 
+fragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {
+  __typename
+  id
+  name
+  collection {
+    id
+  }
+  activeEntry {
+    id
+  }
+  entries(last: 1) {
+    edges {
+      node {
+        id
+      }
+    }
+  }
+}
+
 fragment ReplaySessionMeta on ReplaySession {
   ... on ReplaySessionHttp {
     ...ReplaySessionHttpMeta
   }
   ... on ReplaySessionWs {
     ...ReplaySessionWsMeta
+  }
+  ... on ReplaySessionHttpPipeline {
+    ...ReplaySessionPipelineMeta
   }
 }
 
@@ -204,6 +227,7 @@ query ReplaySessionEntries(
   $includeResponseRaw: Boolean!
 ) {
   replaySession(id: $id) {
+    __typename
     ... on ReplaySessionHttp {
       entries(after: $after, before: $before, first: $first, last: $last) {
         edges {
