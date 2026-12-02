@@ -15,6 +15,7 @@ The SDK must talk to Caido instances running different releases. GraphQL schema 
 9. **Shared wire clients** — `GraphQLClient` and `RestClient` are shared by the client and all SDKs. They are not forked per schema version.
 10. **Stable public SDK types** — `types/` and SDK method signatures do not vary by instance version. New schema fields are optional on SDK types with `@since` JSDoc naming the introducing instance version.
 11. **REST is single-version (v1)** — OpenAPI codegen runs against latest `@caido/schema-proxy` only. `/health` is parsed with hand-written zod schema.
+12. **Support window.** The oldest `TransportVersion` key is the oldest supported Caido release. `Client.connect()` throws `UnsupportedVersionError` for anything older, and a pre-release build counts as its release (`0.60.0-rc.1` satisfies `0.60.0`). Support the two most recent minor releases. When a new minor ships, drop the oldest one together with its fork, its `TransportVersion` key and its entry in the `sdk-client-tests.yml` matrix, which tests the last patch of every supported minor.
 
 ## Layout
 
@@ -40,6 +41,7 @@ src/
 
 - Install older schemas via npm aliases: `"@caido/schema-proxy-v0.56": "npm:@caido/schema-proxy@0.56.0"`.
 - Hand-written `codegen.v0.56.yml` per override version; latest uses `codegen.yml`.
+- Pin an override alias to the last patch of its minor, and check it against `proxy-backend`'s `schema.graphql` at that tag first. Some `@caido/schema-proxy` versions do not match the Caido image with the same tag: the `0.58.0` package still lists `CreateRequestInput.alteration`, which the `0.58.0` server rejects.
 - Override documents codegen independently against their version's schema — not merged with canonical.
 
 ## Considered options
