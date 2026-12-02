@@ -1,4 +1,8 @@
+import type { ReplayEntryHttp, ReplayEntrySDK } from "./replayEntry.js";
+
+import { OtherUserError } from "@/errors/index.js";
 import type {
+  FinishedTaskSubscription,
   GraphQLClient,
   ReplayTaskMetaFragment,
   TaskMetaFragment,
@@ -9,14 +13,15 @@ import {
   FinishedTaskDocument,
   TasksDocument,
 } from "@/graphql/index.js";
-import type { ID } from "@/types/index.js";
+import { type ID, ReplaySessionKind } from "@/types/index.js";
 import type { TaskResult, TaskStatus } from "@/types/task.js";
 import {
   filterAsyncIterable,
   mapAsyncIterable,
 } from "@/utils/asyncIterable.js";
 import { handleGraphQLError } from "@/utils/errors.js";
-import { isPresent } from "@/utils/optional.js";
+import { sleep } from "@/utils/misc.js";
+import { isAbsent, isPresent } from "@/utils/optional.js";
 
 /**
  * SDK for the generic task system.
@@ -69,7 +74,7 @@ export class Task {
   readonly id: ID;
   readonly createdAt: Date;
 
-  private readonly graphql: GraphQLClient;
+  protected readonly graphql: GraphQLClient;
 
   constructor(graphql: GraphQLClient, data: TaskMetaFragment) {
     this.graphql = graphql;
@@ -87,14 +92,120 @@ export class Task {
   }
 }
 
+const RUNNING_CHECK_INTERVAL_MS = 500;
+
+type TaskOutcome = Omit<TaskResult, "task">;
+
+/**
+ * A running replay send.
+ */
 export class ReplayTask extends Task {
   readonly replayEntryId: ID;
 
-  constructor(graphql: GraphQLClient, data: ReplayTaskMetaFragment) {
+  private readonly taskSdk: TaskSDK;
+  private readonly entrySdk: ReplayEntrySDK;
+  private result: Promise<ReplayEntryHttp> | undefined;
+  private outcome: TaskOutcome | undefined;
+
+  constructor(
+    graphql: GraphQLClient,
+    data: ReplayTaskMetaFragment,
+    taskSdk: TaskSDK,
+    entrySdk: ReplayEntrySDK,
+  ) {
     super(graphql, data);
     this.replayEntryId = data.replayEntry.id;
+    this.taskSdk = taskSdk;
+    this.entrySdk = entrySdk;
+  }
+
+  /**
+   * How the task ended. Undefined until `wait()` resolves.
+   */
+  get status(): TaskStatus | undefined {
+    return this.outcome?.status;
+  }
+
+  /**
+   * Why the task failed, when Caido reported an error code.
+   */
+  get error(): { code: string } | undefined {
+    return this.outcome?.error;
+  }
+
+  /**
+   * Wait for the task to finish and return its entry.
+   */
+  wait(): Promise<ReplayEntryHttp> {
+    this.result ??= this.waitForEntry();
+    return this.result;
+  }
+
+  private async waitForEntry(): Promise<ReplayEntryHttp> {
+    const finished = this.graphql
+      .subscribe(FinishedTaskDocument)
+      [Symbol.asyncIterator]();
+    try {
+      this.outcome = await this.waitForOutcome(finished);
+    } finally {
+      await finished.return?.();
+    }
+
+    const entry = await this.entrySdk.get(
+      this.replayEntryId,
+      ReplaySessionKind.Http,
+    );
+    if (isAbsent(entry)) {
+      throw new OtherUserError("INTERNAL", "Replay entry not found");
+    }
+    this.outcome ??= { status: toTaskStatus(entry) };
+    return entry;
+  }
+
+  // The finished event is missed when the task ends before Caido registers the
+  // subscription, so the running tasks are checked too.
+  private async waitForOutcome(
+    finished: AsyncIterator<FinishedTaskSubscription>,
+  ): Promise<TaskOutcome | undefined> {
+    let next = finished.next();
+    while (await this.isRunning()) {
+      const event = await Promise.race([
+        next,
+        sleep(RUNNING_CHECK_INTERVAL_MS).then(() => undefined),
+      ]);
+      if (isAbsent(event)) {
+        continue;
+      }
+      if (event.done === true) {
+        throw new OtherUserError(
+          "INTERNAL",
+          "Replay task subscription ended without finished event",
+        );
+      }
+      const { task, status, error } = event.value.finishedTask;
+      if (task.id === this.id) {
+        return {
+          status,
+          error: isPresent(error) ? { code: error.code } : undefined,
+        };
+      }
+      next = finished.next();
+    }
+    return undefined;
+  }
+
+  private async isRunning(): Promise<boolean> {
+    const tasks = await this.taskSdk.list();
+    return tasks.some((task) => task.id === this.id);
   }
 }
+
+const toTaskStatus = (entry: ReplayEntryHttp): TaskStatus => {
+  if (isPresent(entry.error)) {
+    return "ERROR";
+  }
+  return isPresent(entry.response) ? "DONE" : "CANCELLED";
+};
 
 export class WorkflowTask extends Task {
   readonly workflowId: ID;

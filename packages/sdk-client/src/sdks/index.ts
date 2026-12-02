@@ -15,12 +15,14 @@ export { ScopeSDK } from "@/sdks/scope.js";
 export { UserSDK } from "@/sdks/user.js";
 export { RequestSDK } from "@/sdks/request.js";
 export { ReplaySDK } from "@/sdks/replay.js";
-export { TaskSDK, Task, WorkflowTask } from "@/sdks/task.js";
+export { TaskSDK, Task, ReplayTask, WorkflowTask } from "@/sdks/task.js";
 export { FindingSDK } from "@/sdks/finding.js";
 export { WorkflowSDK } from "@/sdks/workflow.js";
 export {
   ReplaySessionSDK,
-  ReplaySession,
+  ReplaySessionHttp,
+  ReplaySessionWs,
+  ReplaySessionPipeline,
   ReplaySessionsListBuilder,
   ReplaySessionEntriesListBuilder,
 } from "@/sdks/replaySession.js";
@@ -29,6 +31,11 @@ export {
   ReplaySessionCollection,
   ReplayCollectionsListBuilder,
 } from "@/sdks/replayCollection.js";
-export { ReplayEntrySDK, ReplayEntry } from "@/sdks/replayEntry.js";
+export {
+  ReplayEntrySDK,
+  ReplayEntryHttp,
+  ReplayEntryWs,
+  ReplayEntryPipeline,
+} from "@/sdks/replayEntry.js";
 export { DNSUpstreamSDK } from "@/sdks/dnsUpstream.js";
 export { DNSRewriteSDK } from "@/sdks/dnsRewrite.js";

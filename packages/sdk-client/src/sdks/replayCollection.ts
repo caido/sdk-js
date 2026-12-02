@@ -54,7 +54,7 @@ export class ReplayCollectionSDK {
   /**
    * List replay session collections (cursor-based). Thenable builder; chain pagination then await.
    * @example
-   * const collections = await client.replay.collections.list().first(50);
+   * const collections = await client.replay.collection.list().first(50);
    */
   list(): ReplayCollectionsListBuilder {
     return new ReplayCollectionsListBuilder(this.graphql);

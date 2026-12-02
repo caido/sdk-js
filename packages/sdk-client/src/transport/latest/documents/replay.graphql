@@ -33,6 +33,19 @@ fragment ReplayEntryWsFull on ReplayEntryWs {
   }
 }
 
+fragment ReplayEntryPipelineFull on ReplayEntryHttpPipeline {
+  __typename
+  createdAt
+  error
+  id
+  httpEntries {
+    ...ReplayEntryHttpFull
+  }
+  session {
+    id
+  }
+}
+
 fragment ReplayEntryFull on ReplayEntry {
   __typename
   ... on ReplayEntryHttp {
@@ -40,6 +53,22 @@ fragment ReplayEntryFull on ReplayEntry {
   }
   ... on ReplayEntryWs {
     ...ReplayEntryWsFull
+  }
+  ... on ReplayEntryHttpPipeline {
+    ...ReplayEntryPipelineFull
+  }
+}
+
+fragment ReplayEntryHttpDraftFull on ReplayEntryHttpDraft {
+  connection {
+    ...ConnectionInfoFull
+  }
+  editorState
+  raw
+  settings {
+    placeholders {
+      ...ReplayPlaceholderFull
+    }
   }
 }
 
@@ -128,6 +157,7 @@ fragment ReplaySessionHttpMeta on ReplaySessionHttp {
   }
   settings {
     connectionClose
+    stripHttp2ConnectionHeaders
     updateContentLength
   }
 }
@@ -260,6 +290,33 @@ query ReplaySessionEntries(
         }
       }
     }
+    ... on ReplaySessionHttpPipeline {
+      entries(after: $after, before: $before, first: $first, last: $last) {
+        edges {
+          cursor
+          node {
+            ...ReplayEntryFull
+          }
+        }
+        pageInfo {
+          hasNextPage
+          hasPreviousPage
+          startCursor
+          endCursor
+        }
+      }
+    }
+  }
+}
+
+query ReplayEntryHttpDraft($id: ID!) {
+  replayEntry(id: $id, sessionKind: HTTP) {
+    __typename
+    ... on ReplayEntryHttp {
+      draft {
+        ...ReplayEntryHttpDraftFull
+      }
+    }
   }
 }
 
@@ -375,6 +432,14 @@ mutation UpdateReplayEntryDraft(
   $input: UpdateReplayEntryDraftInput!
 ) {
   updateReplayEntryDraft(id: $id, input: $input) {
+    entry {
+      id
+    }
+  }
+}
+
+mutation ClearReplayEntryDraft($id: ID!, $kind: ReplaySessionKind!) {
+  clearReplayEntryDraft(id: $id, kind: $kind) {
     entry {
       id
     }
