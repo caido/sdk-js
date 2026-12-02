@@ -1,7 +1,9 @@
+import { OtherUserError } from "@/errors/index.js";
 import {
   type GraphQLClient,
-  ReplayEntryDocument as LatestReplayEntryDocument,
-  type ReplayEntryFullFragment as LatestReplayEntryFullFragment,
+  ReplayEntryDocument,
+  type ReplayEntryFullFragment,
+  type ReplayEntryHttpFullFragment,
 } from "@/graphql/index.js";
 import { decodeBlob } from "@/transport/latest/convert/blob.js";
 import { mapToConnectionInfo } from "@/transport/latest/convert/network.js";
@@ -9,10 +11,6 @@ import {
   mapToRequest,
   mapToResponse,
 } from "@/transport/latest/convert/request.js";
-import {
-  ReplayEntryDocument as V056ReplayEntryDocument,
-  type ReplayEntryFullFragment as V056ReplayEntryFullFragment,
-} from "@/transport/v0.56/index.js";
 import {
   type ConnectionInfo,
   type ID,
@@ -23,21 +21,16 @@ import {
   type VersionedOf,
 } from "@/types/index.js";
 import { isAbsent, isPresent } from "@/utils/optional.js";
-import type { Version } from "@/version.js";
 
 export type ReplayEntryVersionedFragment = VersionedOf<{
-  [TransportVersion.V0_57]: LatestReplayEntryFullFragment;
-  [TransportVersion.V0_56]: V056ReplayEntryFullFragment;
+  [TransportVersion.V0_59_1]: ReplayEntryFullFragment;
 }>;
 
 /**
  * SDK for replay entries.
  */
 export class ReplayEntrySDK {
-  constructor(
-    private readonly graphql: GraphQLClient,
-    private readonly version: Version,
-  ) {}
+  constructor(private readonly graphql: GraphQLClient) {}
 
   /**
    * Get a replay entry by ID.
@@ -49,25 +42,9 @@ export class ReplayEntrySDK {
     const includeRequestRaw = true;
     const includeResponseRaw = true;
 
-    if (await this.version.gte(TransportVersion.V0_57)) {
-      const result = await this.graphql.query(LatestReplayEntryDocument, {
-        id: id as string,
-        sessionKind: "HTTP",
-        includeReplayRaw,
-        includeRequestRaw,
-        includeResponseRaw,
-      });
-      if (isAbsent(result.replayEntry)) {
-        return undefined;
-      }
-      return new ReplayEntry(
-        this.graphql,
-        versioned(TransportVersion.V0_57, result.replayEntry),
-      );
-    }
-
-    const result = await this.graphql.query(V056ReplayEntryDocument, {
+    const result = await this.graphql.query(ReplayEntryDocument, {
       id: id as string,
+      sessionKind: "HTTP",
       includeReplayRaw,
       includeRequestRaw,
       includeResponseRaw,
@@ -77,7 +54,7 @@ export class ReplayEntrySDK {
     }
     return new ReplayEntry(
       this.graphql,
-      versioned(TransportVersion.V0_56, result.replayEntry),
+      versioned(TransportVersion.V0_59_1, result.replayEntry),
     );
   }
 }
@@ -94,7 +71,7 @@ export class ReplayEntry {
   readonly request: Request | undefined;
   readonly response: Response | undefined;
   readonly sessionId: ID;
-  readonly settings: V056ReplayEntryFullFragment["settings"];
+  readonly settings: ReplayEntryHttpFullFragment["settings"];
 
   private readonly graphql: GraphQLClient;
 
@@ -102,8 +79,14 @@ export class ReplayEntry {
     this.graphql = graphql;
 
     switch (fragment.version) {
-      case TransportVersion.V0_57: {
+      case TransportVersion.V0_59_1: {
         const data = fragment.data;
+        if (data.__typename === "ReplayEntryHttpPipeline") {
+          throw new OtherUserError(
+            "INTERNAL",
+            "Pipeline replay entries are not supported yet",
+          );
+        }
         const http = "http" in data ? data.http : data;
         this.id = http.id;
         this.createdAt = new Date(http.createdAt);
@@ -118,23 +101,6 @@ export class ReplayEntry {
           : undefined;
         this.sessionId = data.session.id;
         this.settings = http.settings;
-        break;
-      }
-      case TransportVersion.V0_56: {
-        const data = fragment.data;
-        this.id = data.id;
-        this.createdAt = new Date(data.createdAt);
-        this.error = data.error ?? undefined;
-        this.raw = decodeBlob(data.raw);
-        this.connection = mapToConnectionInfo(data.connection);
-        this.request = isPresent(data.request)
-          ? mapToRequest(data.request)
-          : undefined;
-        this.response = isPresent(data.request?.response)
-          ? mapToResponse(data.request.response)
-          : undefined;
-        this.sessionId = data.session.id;
-        this.settings = data.settings;
         break;
       }
     }

@@ -32,17 +32,6 @@ export type OpenRouterAISetting = {
 };
 
 /**
- * Current AI provider settings.
- * @category Instance
- */
-export type AISettings = {
-  anthropic?: AnthropicAISetting;
-  google?: GoogleAISetting;
-  openai?: OpenAIAISetting;
-  openrouter?: OpenRouterAISetting;
-};
-
-/**
  * Current analytics settings.
  * @category Instance
  */
@@ -65,7 +54,6 @@ export type OnboardingSettings = {
  * @category Instance
  */
 export type InstanceSettings = {
-  ai: AISettings;
   analytics: AnalyticsSettings;
   onboarding: OnboardingSettings;
 };
@@ -97,6 +85,7 @@ export type SetOpenRouterAISettingInput = string | OpenRouterAISetting;
 /**
  * Input for setting AI provider settings.
  * Exactly one provider must be provided.
+ * @deprecated Removed in Caido 0.59.0.
  * @category Instance
  */
 export type SetAISettingsInput =

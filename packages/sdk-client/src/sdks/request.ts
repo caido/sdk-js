@@ -180,10 +180,8 @@ export class RequestSDK {
         port: options.port,
         query: options.query,
         raw: encodeBlob(options.raw),
-        alteration: options.alteration as any,
         source: options.source as any,
         isTls: false,
-        parentId: options.parentId,
         sni: options.sni,
       },
     });

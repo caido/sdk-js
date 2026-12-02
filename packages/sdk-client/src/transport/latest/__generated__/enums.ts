@@ -1,10 +1,81 @@
 export const AIErrorReason = {
   InvalidAuthentication: "INVALID_AUTHENTICATION",
-  ProviderNotConfigured: "PROVIDER_NOT_CONFIGURED",
+  KindTaken: "KIND_TAKEN",
+  ProviderError: "PROVIDER_ERROR",
   RequestMalformed: "REQUEST_MALFORMED",
+  SignInDenied: "SIGN_IN_DENIED",
+  SignInExpired: "SIGN_IN_EXPIRED",
 } as const;
 
 export type AIErrorReason = (typeof AIErrorReason)[keyof typeof AIErrorReason];
+export const AIModelCapabilitySupport = {
+  Supported: "SUPPORTED",
+  Unknown: "UNKNOWN",
+  Unsupported: "UNSUPPORTED",
+} as const;
+
+export type AIModelCapabilitySupport =
+  (typeof AIModelCapabilitySupport)[keyof typeof AIModelCapabilitySupport];
+export const AIModelSource = {
+  /** Shipped with Caido, it cannot be edited. */
+  Catalog: "CATALOG",
+  /** Added by the user. It replaces the catalog model of the same name. */
+  Custom: "CUSTOM",
+} as const;
+
+export type AIModelSource = (typeof AIModelSource)[keyof typeof AIModelSource];
+export const AIProviderAPI = {
+  Anthropic: "ANTHROPIC",
+  Bedrock: "BEDROCK",
+  ChatgptResponse: "CHATGPT_RESPONSE",
+  Gemini: "GEMINI",
+  OpenaiCompletion: "OPENAI_COMPLETION",
+  OpenaiResponse: "OPENAI_RESPONSE",
+  Openrouter: "OPENROUTER",
+  XaiCompletion: "XAI_COMPLETION",
+  XaiResponse: "XAI_RESPONSE",
+} as const;
+
+export type AIProviderAPI = (typeof AIProviderAPI)[keyof typeof AIProviderAPI];
+export const AIProviderAuthStatus = {
+  Invalid: "INVALID",
+  Unverified: "UNVERIFIED",
+  Valid: "VALID",
+} as const;
+
+export type AIProviderAuthStatus =
+  (typeof AIProviderAuthStatus)[keyof typeof AIProviderAuthStatus];
+export const AIProviderKind = {
+  Anthropic: "ANTHROPIC",
+  Bedrock: "BEDROCK",
+  Chatgpt: "CHATGPT",
+  Custom: "CUSTOM",
+  Gemini: "GEMINI",
+  Openai: "OPENAI",
+  Openrouter: "OPENROUTER",
+  Xai: "XAI",
+} as const;
+
+export type AIProviderKind =
+  (typeof AIProviderKind)[keyof typeof AIProviderKind];
+export const AIProviderOAuthKind = {
+  Chatgpt: "CHATGPT",
+  Xai: "XAI",
+} as const;
+
+export type AIProviderOAuthKind =
+  (typeof AIProviderOAuthKind)[keyof typeof AIProviderOAuthKind];
+export const AIReasoningEffort = {
+  High: "HIGH",
+  Low: "LOW",
+  Max: "MAX",
+  Medium: "MEDIUM",
+  Minimal: "MINIMAL",
+  Xhigh: "XHIGH",
+} as const;
+
+export type AIReasoningEffort =
+  (typeof AIReasoningEffort)[keyof typeof AIReasoningEffort];
 export const Alteration = {
   Manual: "MANUAL",
   None: "NONE",
@@ -111,6 +182,7 @@ export const CertificateErrorReason = {
   InvalidP12: "INVALID_P12",
   InvalidPassword: "INVALID_PASSWORD",
   InvalidPrivateKey: "INVALID_PRIVATE_KEY",
+  UnableToRead: "UNABLE_TO_READ",
 } as const;
 
 export type CertificateErrorReason =
@@ -122,6 +194,34 @@ export const CloudErrorReason = {
 
 export type CloudErrorReason =
   (typeof CloudErrorReason)[keyof typeof CloudErrorReason];
+export const CompressStage = {
+  Apply: "APPLY",
+  Clean: "CLEAN",
+  Train: "TRAIN",
+} as const;
+
+export type CompressStage = (typeof CompressStage)[keyof typeof CompressStage];
+export const CompressionState = {
+  Applying: "APPLYING",
+  Compressed: "COMPRESSED",
+  NotCompressed: "NOT_COMPRESSED",
+  Training: "TRAINING",
+} as const;
+
+export type CompressionState =
+  (typeof CompressionState)[keyof typeof CompressionState];
+export const CustomAIProviderAPI = {
+  Anthropic: "ANTHROPIC",
+  Gemini: "GEMINI",
+  OpenaiCompletion: "OPENAI_COMPLETION",
+  OpenaiResponse: "OPENAI_RESPONSE",
+  Openrouter: "OPENROUTER",
+  XaiCompletion: "XAI_COMPLETION",
+  XaiResponse: "XAI_RESPONSE",
+} as const;
+
+export type CustomAIProviderAPI =
+  (typeof CustomAIProviderAPI)[keyof typeof CustomAIProviderAPI];
 export const DataExportFormat = {
   Csv: "CSV",
   Json: "JSON",
@@ -145,6 +245,13 @@ export const EnvironmentVariableKind = {
 
 export type EnvironmentVariableKind =
   (typeof EnvironmentVariableKind)[keyof typeof EnvironmentVariableKind];
+export const FailureBehavior = {
+  AbortOnPartial: "ABORT_ON_PARTIAL",
+  FireOnPartial: "FIRE_ON_PARTIAL",
+} as const;
+
+export type FailureBehavior =
+  (typeof FailureBehavior)[keyof typeof FailureBehavior];
 export const FindingOrderBy = {
   CreatedAt: "CREATED_AT",
   Host: "HOST",
@@ -201,6 +308,32 @@ export const LogLevel = {
 } as const;
 
 export type LogLevel = (typeof LogLevel)[keyof typeof LogLevel];
+export const OobErrorReason = {
+  ServerUnavailable: "SERVER_UNAVAILABLE",
+} as const;
+
+export type OobErrorReason =
+  (typeof OobErrorReason)[keyof typeof OobErrorReason];
+export const OobInteractionProtocol = {
+  Dns: "DNS",
+  Ftp: "FTP",
+  Http: "HTTP",
+  Https: "HTTPS",
+  Ldap: "LDAP",
+  Responder: "RESPONDER",
+  Smb: "SMB",
+  Smtp: "SMTP",
+} as const;
+
+export type OobInteractionProtocol =
+  (typeof OobInteractionProtocol)[keyof typeof OobInteractionProtocol];
+export const OpenAIProviderAPI = {
+  Completion: "COMPLETION",
+  Response: "RESPONSE",
+} as const;
+
+export type OpenAIProviderAPI =
+  (typeof OpenAIProviderAPI)[keyof typeof OpenAIProviderAPI];
 export const Ordering = {
   Asc: "ASC",
   Desc: "DESC",
@@ -225,16 +358,41 @@ export const PluginErrorReason = {
 
 export type PluginErrorReason =
   (typeof PluginErrorReason)[keyof typeof PluginErrorReason];
+export const PluginPackageOrigin = {
+  File: "FILE",
+  Store: "STORE",
+  Url: "URL",
+} as const;
+
+export type PluginPackageOrigin =
+  (typeof PluginPackageOrigin)[keyof typeof PluginPackageOrigin];
 export const PluginRuntime = {
   Javascript: "JAVASCRIPT",
 } as const;
 
 export type PluginRuntime = (typeof PluginRuntime)[keyof typeof PluginRuntime];
+export const PortableSettingsImportMode = {
+  AcceptKeys: "ACCEPT_KEYS",
+  OverwriteAll: "OVERWRITE_ALL",
+  SkipCollisions: "SKIP_COLLISIONS",
+} as const;
+
+export type PortableSettingsImportMode =
+  (typeof PortableSettingsImportMode)[keyof typeof PortableSettingsImportMode];
+export const PortableSettingsSubset = {
+  Shortcuts: "SHORTCUTS",
+  Sidebar: "SIDEBAR",
+} as const;
+
+export type PortableSettingsSubset =
+  (typeof PortableSettingsSubset)[keyof typeof PortableSettingsSubset];
 export const ProjectErrorReason = {
+  Compressing: "COMPRESSING",
   Deleting: "DELETING",
   Exporting: "EXPORTING",
   InvalidVersion: "INVALID_VERSION",
   NotReady: "NOT_READY",
+  PoolBusy: "POOL_BUSY",
   TooRecent: "TOO_RECENT",
 } as const;
 
@@ -281,6 +439,14 @@ export const RenderFailedErrorReason = {
 
 export type RenderFailedErrorReason =
   (typeof RenderFailedErrorReason)[keyof typeof RenderFailedErrorReason];
+export const ReplayEntryHttpPipelineDraftHttpEntryOperationKind = {
+  Add: "ADD",
+  Rank: "RANK",
+  Remove: "REMOVE",
+} as const;
+
+export type ReplayEntryHttpPipelineDraftHttpEntryOperationKind =
+  (typeof ReplayEntryHttpPipelineDraftHttpEntryOperationKind)[keyof typeof ReplayEntryHttpPipelineDraftHttpEntryOperationKind];
 export const ReplayEntryOrderBy = {
   Id: "ID",
 } as const;
@@ -289,6 +455,7 @@ export type ReplayEntryOrderBy =
   (typeof ReplayEntryOrderBy)[keyof typeof ReplayEntryOrderBy];
 export const ReplaySessionKind = {
   Http: "HTTP",
+  HttpPipeline: "HTTP_PIPELINE",
   Ws: "WS",
 } as const;
 
@@ -355,6 +522,14 @@ export const StoreErrorReason = {
 
 export type StoreErrorReason =
   (typeof StoreErrorReason)[keyof typeof StoreErrorReason];
+export const StorePluginPackageQuality = {
+  Bronze: "BRONZE",
+  Gold: "GOLD",
+  Silver: "SILVER",
+} as const;
+
+export type StorePluginPackageQuality =
+  (typeof StorePluginPackageQuality)[keyof typeof StorePluginPackageQuality];
 export const StreamDirection = {
   Both: "BOTH",
   Client: "CLIENT",
@@ -428,3 +603,10 @@ export const WorkflowKind = {
 } as const;
 
 export type WorkflowKind = (typeof WorkflowKind)[keyof typeof WorkflowKind];
+export const XaiProviderAPI = {
+  Completion: "COMPLETION",
+  Response: "RESPONSE",
+} as const;
+
+export type XaiProviderAPI =
+  (typeof XaiProviderAPI)[keyof typeof XaiProviderAPI];

@@ -86,6 +86,11 @@ export type UserErrorFull_NewerVersionUserError_Fragment = {
   code: string;
 };
 
+export type UserErrorFull_OobUserError_Fragment = {
+  __typename: "OOBUserError";
+  code: string;
+};
+
 export type UserErrorFull_OtherUserError_Fragment = {
   __typename: "OtherUserError";
   code: string;
@@ -169,6 +174,7 @@ export type UserErrorFullFragment =
   | UserErrorFull_InvalidStreamQlUserError_Fragment
   | UserErrorFull_NameTakenUserError_Fragment
   | UserErrorFull_NewerVersionUserError_Fragment
+  | UserErrorFull_OobUserError_Fragment
   | UserErrorFull_OtherUserError_Fragment
   | UserErrorFull_PermissionDeniedUserError_Fragment
   | UserErrorFull_PluginUserError_Fragment
