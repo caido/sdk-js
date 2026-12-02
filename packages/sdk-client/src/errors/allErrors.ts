@@ -1,4 +1,5 @@
 import type {
+  AIUserErrorFullFragment,
   AliasTakenUserErrorFullFragment,
   CertificateUserErrorFullFragment,
   CloudUserErrorFullFragment,
@@ -33,4 +34,5 @@ export type AllErrors =
   | StoreUserErrorFullFragment
   | RankUserErrorFullFragment
   | TaskInProgressUserErrorFullFragment
-  | WorkflowUserErrorFullFragment;
+  | WorkflowUserErrorFullFragment
+  | AIUserErrorFullFragment;

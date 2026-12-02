@@ -30,6 +30,7 @@ generates:
       useTypeImports: true
 
 config:
+  namingConvention: keep
   declarationKind: type
   maybeValue: 'T | undefined | null'
   strictScalars: true

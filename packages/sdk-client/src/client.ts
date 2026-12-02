@@ -8,6 +8,7 @@ import { ConsoleLogger } from "@/logger.js";
 import type { ClientOptions } from "@/options.js";
 import { RestClient } from "@/rest/index.js";
 import {
+  AISDK,
   DNSRewriteSDK,
   DNSUpstreamSDK,
   EnvironmentSDK,
@@ -122,6 +123,9 @@ export class Client {
   /** Higher-level replay SDK. */
   readonly replay: ReplaySDK;
 
+  /** Higher-level AI SDK. */
+  readonly ai: AISDK;
+
   private readonly auth: AuthManager;
 
   constructor(options: ClientOptions) {
@@ -169,6 +173,7 @@ export class Client {
     this.workflow = new WorkflowSDK(this.graphql);
     this.task = new TaskSDK(this.graphql);
     this.replay = new ReplaySDK(this.graphql);
+    this.ai = new AISDK(this.graphql);
   }
 
   /**

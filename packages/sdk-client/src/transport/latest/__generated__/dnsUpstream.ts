@@ -10,7 +10,7 @@ export type DnsUpstreamsQuery = {
 };
 
 export type CreateDnsUpstreamMutationVariables = Types.Exact<{
-  input: Types.CreateDnsUpstreamInput;
+  input: Types.CreateDNSUpstreamInput;
 }>;
 
 export type CreateDnsUpstreamMutation = {

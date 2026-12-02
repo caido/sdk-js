@@ -130,19 +130,19 @@ export type Scalars = {
   Version: { input: string; output: string };
 };
 
-export type AiAwsProfile = {
+export type AIAwsProfile = {
   name: Scalars["String"]["output"];
   region?: Maybe<Scalars["String"]["output"]>;
 };
 
 export { AIErrorReason };
 
-export type AiModel = {
-  capabilities: AiModelCapabilities;
+export type AIModel = {
+  capabilities: AIModelCapabilities;
   displayName: Scalars["String"]["output"];
   /** Only custom models have one. */
   id?: Maybe<Scalars["ID"]["output"]>;
-  limits?: Maybe<AiModelLimits>;
+  limits?: Maybe<AIModelLimits>;
   /** The model id sent to the provider, may contain `/`. */
   name: Scalars["String"]["output"];
   providerId: Scalars["ID"]["output"];
@@ -150,7 +150,7 @@ export type AiModel = {
   source: AIModelSource;
 };
 
-export type AiModelCapabilities = {
+export type AIModelCapabilities = {
   compaction: AIModelCapabilitySupport;
   reasoning: AIModelCapabilitySupport;
   structuredOutput: AIModelCapabilitySupport;
@@ -158,7 +158,7 @@ export type AiModelCapabilities = {
   toolCalling: AIModelCapabilitySupport;
 };
 
-export type AiModelCapabilitiesInput = {
+export type AIModelCapabilitiesInput = {
   compaction: AIModelCapabilitySupport;
   reasoning: AIModelCapabilitySupport;
   structuredOutput: AIModelCapabilitySupport;
@@ -168,22 +168,22 @@ export type AiModelCapabilitiesInput = {
 
 export { AIModelCapabilitySupport };
 
-export type AiModelLimits = {
+export type AIModelLimits = {
   context?: Maybe<Scalars["Int"]["output"]>;
   output?: Maybe<Scalars["Int"]["output"]>;
 };
 
-export type AiModelLimitsInput = {
+export type AIModelLimitsInput = {
   context?: InputMaybe<Scalars["Int"]["input"]>;
   output?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
 export { AIModelSource };
 
-export type AiProvider = {
+export type AIProvider = {
   alias: Scalars["Alias"]["output"];
   api: AIProviderAPI;
-  auth?: Maybe<AiProviderAuth>;
+  auth?: Maybe<AIProviderAuth>;
   authStatus: AIProviderAuthStatus;
   createdAt: Scalars["DateTime"]["output"];
   id: Scalars["ID"]["output"];
@@ -196,54 +196,54 @@ export type AiProvider = {
 
 export { AIProviderAPI };
 
-export type AiProviderAuth =
-  | AiProviderAuthApiKey
-  | AiProviderAuthAws
-  | AiProviderAuthAwsProfile
-  | AiProviderAuthOAuth;
+export type AIProviderAuth =
+  | AIProviderAuthApiKey
+  | AIProviderAuthAws
+  | AIProviderAuthAwsProfile
+  | AIProviderAuthOAuth;
 
-export type AiProviderAuthApiKey = {
+export type AIProviderAuthApiKey = {
   apiKey: Scalars["Sensitive"]["output"];
 };
 
-export type AiProviderAuthApiKeyInput = {
+export type AIProviderAuthApiKeyInput = {
   apiKey: Scalars["Sensitive"]["input"];
 };
 
-export type AiProviderAuthAws = {
+export type AIProviderAuthAws = {
   accessKeyId: Scalars["Sensitive"]["output"];
   /** Whether the credentials are temporary, and so will expire. */
   hasSessionToken: Scalars["Boolean"]["output"];
 };
 
-export type AiProviderAuthAwsInput = {
+export type AIProviderAuthAwsInput = {
   accessKeyId: Scalars["Sensitive"]["input"];
   secretAccessKey: Scalars["Sensitive"]["input"];
   sessionToken?: InputMaybe<Scalars["Sensitive"]["input"]>;
 };
 
 /** A profile from the AWS configuration of the machine running Caido. */
-export type AiProviderAuthAwsProfile = {
+export type AIProviderAuthAwsProfile = {
   profile: Scalars["String"]["output"];
 };
 
 /** A profile name from the AWS configuration of the machine running Caido. */
-export type AiProviderAuthAwsProfileInput = {
+export type AIProviderAuthAwsProfileInput = {
   profile: Scalars["String"]["input"];
 };
 
-export type AiProviderAuthInput =
-  | { apiKey: AiProviderAuthApiKeyInput; aws?: never; awsProfile?: never }
-  | { apiKey?: never; aws: AiProviderAuthAwsInput; awsProfile?: never }
-  | { apiKey?: never; aws?: never; awsProfile: AiProviderAuthAwsProfileInput };
+export type AIProviderAuthInput =
+  | { apiKey: AIProviderAuthApiKeyInput; aws?: never; awsProfile?: never }
+  | { apiKey?: never; aws: AIProviderAuthAwsInput; awsProfile?: never }
+  | { apiKey?: never; aws?: never; awsProfile: AIProviderAuthAwsProfileInput };
 
-export type AiProviderAuthOAuth = {
+export type AIProviderAuthOAuth = {
   expiresAt?: Maybe<Scalars["DateTime"]["output"]>;
 };
 
 export { AIProviderAuthStatus };
 
-export type AiProviderConfigurationInput =
+export type AIProviderConfigurationInput =
   | {
       anthropic: AnthropicProviderConfigurationInput;
       bedrock?: never;
@@ -265,7 +265,7 @@ export type AiProviderConfigurationInput =
   | {
       anthropic?: never;
       bedrock?: never;
-      custom: CustomAiProviderConfigurationInput;
+      custom: CustomAIProviderConfigurationInput;
       gemini?: never;
       openAI?: never;
       openRouter?: never;
@@ -285,7 +285,7 @@ export type AiProviderConfigurationInput =
       bedrock?: never;
       custom?: never;
       gemini?: never;
-      openAI: OpenAiProviderConfigurationInput;
+      openAI: OpenAIProviderConfigurationInput;
       openRouter?: never;
       xai?: never;
     }
@@ -310,21 +310,21 @@ export type AiProviderConfigurationInput =
 
 export { AIProviderKind };
 
-export type AiProviderMetadata = {
+export type AIProviderMetadata = {
   alias: Scalars["Alias"]["output"];
   api: AIProviderAPI;
   id: Scalars["ID"]["output"];
   kind: AIProviderKind;
 };
 
-export type AiProviderModels = {
-  models: Array<AiModel>;
-  provider: AiProviderMetadata;
+export type AIProviderModels = {
+  models: Array<AIModel>;
+  provider: AIProviderMetadata;
 };
 
 export { AIProviderOAuthKind };
 
-export type AiProviderOAuthTask = Task & {
+export type AIProviderOAuthTask = Task & {
   createdAt: Scalars["DateTime"]["output"];
   expiresAt: Scalars["DateTime"]["output"];
   id: Scalars["ID"]["output"];
@@ -335,7 +335,7 @@ export type AiProviderOAuthTask = Task & {
 
 export { AIReasoningEffort };
 
-export type AiUserError = UserError & {
+export type AIUserError = UserError & {
   code: Scalars["String"]["output"];
   message: Scalars["String"]["output"];
   reason: AIErrorReason;
@@ -489,17 +489,17 @@ export type AutomateEntry = {
   settings: AutomateSettings;
 };
 
-export type AutomateEntryRequestsArgs = {
+export type AutomateEntryrequestsArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
-  filter?: InputMaybe<HttpqlInput>;
+  filter?: InputMaybe<HTTPQLInput>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
   last?: InputMaybe<Scalars["Int"]["input"]>;
   order?: InputMaybe<AutomateEntryRequestOrderInput>;
 };
 
-export type AutomateEntryRequestsByOffsetArgs = {
-  filter?: InputMaybe<HttpqlInput>;
+export type AutomateEntryrequestsByOffsetArgs = {
+  filter?: InputMaybe<HTTPQLInput>;
   limit?: InputMaybe<Scalars["Int"]["input"]>;
   offset?: InputMaybe<Scalars["Int"]["input"]>;
   order?: InputMaybe<AutomateEntryRequestOrderInput>;
@@ -934,7 +934,7 @@ export type Certificate = {
   p12: Scalars["Binary"]["output"];
 };
 
-export type CertificateP12Args = {
+export type Certificatep12Args = {
   password?: InputMaybe<Scalars["Sensitive"]["input"]>;
 };
 
@@ -952,14 +952,14 @@ export type CertificateUserError = UserError & {
   reason: CertificateErrorReason;
 };
 
-export type ClearOobInteractionsError =
+export type ClearOOBInteractionsError =
   | OtherUserError
   | PermissionDeniedUserError
   | ReadOnlyUserError;
 
-export type ClearOobInteractionsPayload = {
+export type ClearOOBInteractionsPayload = {
   deletedIds?: Maybe<Array<Scalars["ID"]["output"]>>;
-  error?: Maybe<ClearOobInteractionsError>;
+  error?: Maybe<ClearOOBInteractionsError>;
 };
 
 export type ClearReplayEntryDraftPayload = {
@@ -1007,7 +1007,7 @@ export type CloudUser = {
   settings?: Maybe<UserSettings>;
 };
 
-export type CloudUserPreviewPortableSettingsArgs = {
+export type CloudUserpreviewPortableSettingsArgs = {
   data: Scalars["JSON"]["input"];
   subsets?: Array<PortableSettingsSubset>;
 };
@@ -1050,43 +1050,43 @@ export type Count = {
   value: Scalars["Int"]["output"];
 };
 
-export type CreateAiModelError =
-  | AiUserError
+export type CreateAIModelError =
+  | AIUserError
   | NameTakenUserError
   | OtherUserError
   | UnknownIdUserError;
 
-export type CreateAiModelInput = {
-  capabilities: AiModelCapabilitiesInput;
+export type CreateAIModelInput = {
+  capabilities: AIModelCapabilitiesInput;
   displayName: Scalars["String"]["input"];
-  limits?: InputMaybe<AiModelLimitsInput>;
+  limits?: InputMaybe<AIModelLimitsInput>;
   /** The model id sent to the provider. */
   name: Scalars["String"]["input"];
   providerId: Scalars["ID"]["input"];
   reasoningEfforts?: InputMaybe<Array<AIReasoningEffort>>;
 };
 
-export type CreateAiModelPayload = {
-  error?: Maybe<CreateAiModelError>;
-  model?: Maybe<AiModel>;
+export type CreateAIModelPayload = {
+  error?: Maybe<CreateAIModelError>;
+  model?: Maybe<AIModel>;
 };
 
-export type CreateAiProviderError =
-  | AiUserError
+export type CreateAIProviderError =
+  | AIUserError
   | AliasTakenUserError
   | CloudUserError
   | OtherUserError
   | PermissionDeniedUserError;
 
-export type CreateAiProviderInput = {
+export type CreateAIProviderInput = {
   alias: Scalars["Alias"]["input"];
-  auth?: InputMaybe<AiProviderAuthInput>;
-  configuration: AiProviderConfigurationInput;
+  auth?: InputMaybe<AIProviderAuthInput>;
+  configuration: AIProviderConfigurationInput;
 };
 
-export type CreateAiProviderPayload = {
-  error?: Maybe<CreateAiProviderError>;
-  provider?: Maybe<AiProvider>;
+export type CreateAIProviderPayload = {
+  error?: Maybe<CreateAIProviderError>;
+  provider?: Maybe<AIProvider>;
 };
 
 export type CreateAssistantSessionError =
@@ -1119,26 +1119,26 @@ export type CreateBackupPayload = {
   task?: Maybe<BackupTask>;
 };
 
-export type CreateDnsRewriteError = OtherUserError | UnknownIdUserError;
+export type CreateDNSRewriteError = OtherUserError | UnknownIdUserError;
 
-export type CreateDnsRewriteInput = {
+export type CreateDNSRewriteInput = {
   allowlist: Array<Scalars["String"]["input"]>;
   denylist: Array<Scalars["String"]["input"]>;
-  resolution: DnsResolverInput;
+  resolution: DNSResolverInput;
 };
 
-export type CreateDnsRewritePayload = {
-  error?: Maybe<CreateDnsRewriteError>;
-  rewrite?: Maybe<DnsRewrite>;
+export type CreateDNSRewritePayload = {
+  error?: Maybe<CreateDNSRewriteError>;
+  rewrite?: Maybe<DNSRewrite>;
 };
 
-export type CreateDnsUpstreamInput = {
+export type CreateDNSUpstreamInput = {
   ip: Scalars["String"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type CreateDnsUpstreamPayload = {
-  upstream: DnsUpstream;
+export type CreateDNSUpstreamPayload = {
+  upstream: DNSUpstream;
 };
 
 export type CreateEnvironmentError =
@@ -1190,15 +1190,15 @@ export type CreateFindingPayload = {
   finding?: Maybe<Finding>;
 };
 
-export type CreateOobSessionError =
-  | OobUserError
+export type CreateOOBSessionError =
+  | OOBUserError
   | OtherUserError
   | PermissionDeniedUserError
   | ReadOnlyUserError;
 
-export type CreateOobSessionPayload = {
-  error?: Maybe<CreateOobSessionError>;
-  session?: Maybe<OobSession>;
+export type CreateOOBSessionPayload = {
+  error?: Maybe<CreateOOBSessionError>;
+  session?: Maybe<OOBSession>;
 };
 
 export type CreateProjectInput = {
@@ -1311,7 +1311,7 @@ export type CreateTamperRuleCollectionPayload = {
 };
 
 export type CreateTamperRuleError =
-  | InvalidHttpqlUserError
+  | InvalidHTTPQLUserError
   | InvalidRegexUserError
   | OtherUserError;
 
@@ -1379,8 +1379,8 @@ export type CreateWorkflowPayload = {
   workflow?: Maybe<Workflow>;
 };
 
-export type CreatedAiProviderPayload = {
-  provider: AiProvider;
+export type CreatedAIProviderPayload = {
+  provider: AIProvider;
 };
 
 export type CreatedAssistantMessagePayload = {
@@ -1417,7 +1417,7 @@ export type CreatedAutomateEntryRequestPayload = {
   snapshot: Scalars["Snapshot"]["output"];
 };
 
-export type CreatedAutomateEntryRequestPayloadAutomateEntryRequestEdgeArgs = {
+export type CreatedAutomateEntryRequestPayloadautomateEntryRequestEdgeArgs = {
   order?: InputMaybe<AutomateEntryRequestOrderInput>;
 };
 
@@ -1435,12 +1435,12 @@ export type CreatedBackupPayload = {
   backup: Backup;
 };
 
-export type CreatedDnsRewritePayload = {
-  rewrite: DnsRewrite;
+export type CreatedDNSRewritePayload = {
+  rewrite: DNSRewrite;
 };
 
-export type CreatedDnsUpstreamPayload = {
-  upstream: DnsUpstream;
+export type CreatedDNSUpstreamPayload = {
+  upstream: DNSUpstream;
 };
 
 export type CreatedDataExportPayload = {
@@ -1462,7 +1462,7 @@ export type CreatedFindingPayload = {
   snapshot: Scalars["Snapshot"]["output"];
 };
 
-export type CreatedFindingPayloadFindingEdgeArgs = {
+export type CreatedFindingPayloadfindingEdgeArgs = {
   order?: InputMaybe<FindingOrderInput>;
 };
 
@@ -1471,7 +1471,7 @@ export type CreatedInterceptEntryPayload = {
   snapshot: Scalars["Snapshot"]["output"];
 };
 
-export type CreatedInterceptEntryPayloadInterceptEntryEdgeArgs = {
+export type CreatedInterceptEntryPayloadinterceptEntryEdgeArgs = {
   order?: InputMaybe<InterceptEntryOrderInput>;
 };
 
@@ -1484,13 +1484,13 @@ export type CreatedLogLinesPayload = {
   lines: Array<LogLine>;
 };
 
-export type CreatedOobInteractionPayload = {
-  interactionEdge: OobInteractionEdge;
+export type CreatedOOBInteractionPayload = {
+  interactionEdge: OOBInteractionEdge;
   snapshot: Scalars["Snapshot"]["output"];
 };
 
-export type CreatedOobSessionPayload = {
-  session: OobSession;
+export type CreatedOOBSessionPayload = {
+  session: OOBSession;
 };
 
 export type CreatedPluginEventPayload = {
@@ -1522,7 +1522,7 @@ export type CreatedRequestPayload = {
   snapshot: Scalars["Snapshot"]["output"];
 };
 
-export type CreatedRequestPayloadRequestEdgeArgs = {
+export type CreatedRequestPayloadrequestEdgeArgs = {
   order?: InputMaybe<RequestResponseOrderInput>;
 };
 
@@ -1538,7 +1538,7 @@ export type CreatedSitemapEntryPayload = {
   snapshot: Scalars["Snapshot"]["output"];
 };
 
-export type CreatedSitemapEntryPayloadRequestEdgeArgs = {
+export type CreatedSitemapEntryPayloadrequestEdgeArgs = {
   order?: InputMaybe<RequestResponseOrderInput>;
 };
 
@@ -1548,7 +1548,7 @@ export type CreatedStreamPayload = {
   streamEdge: StreamEdge;
 };
 
-export type CreatedStreamPayloadStreamEdgeArgs = {
+export type CreatedStreamPayloadstreamEdgeArgs = {
   order?: InputMaybe<StreamOrderInput>;
 };
 
@@ -1557,7 +1557,7 @@ export type CreatedStreamWsMessagePayload = {
   snapshot: Scalars["Snapshot"]["output"];
 };
 
-export type CreatedStreamWsMessagePayloadMessageEdgeArgs = {
+export type CreatedStreamWsMessagePayloadmessageEdgeArgs = {
   order?: InputMaybe<StreamWsMessageOrderInput>;
 };
 
@@ -1596,45 +1596,45 @@ export type CurrentProject = {
 
 export { CustomAIProviderAPI };
 
-export type CustomAiProviderConfigurationInput = {
+export type CustomAIProviderConfigurationInput = {
   api: CustomAIProviderAPI;
   url: Scalars["Url"]["input"];
 };
 
-export type DnsIpResolver = {
+export type DNSIpResolver = {
   ip: Scalars["String"]["output"];
 };
 
-export type DnsIpResolverInput = {
+export type DNSIpResolverInput = {
   ip: Scalars["String"]["input"];
 };
 
-export type DnsResolver = DnsIpResolver | DnsUpstreamResolver;
+export type DNSResolver = DNSIpResolver | DNSUpstreamResolver;
 
-export type DnsResolverInput =
-  | { ip: DnsIpResolverInput; upstream?: never }
-  | { ip?: never; upstream: DnsUpstreamResolverInput };
+export type DNSResolverInput =
+  | { ip: DNSIpResolverInput; upstream?: never }
+  | { ip?: never; upstream: DNSUpstreamResolverInput };
 
-export type DnsRewrite = {
+export type DNSRewrite = {
   allowlist: Array<Scalars["String"]["output"]>;
   denylist: Array<Scalars["String"]["output"]>;
   enabled: Scalars["Boolean"]["output"];
   id: Scalars["ID"]["output"];
   rank: Scalars["Rank"]["output"];
-  resolution: DnsResolver;
+  resolution: DNSResolver;
 };
 
-export type DnsUpstream = {
+export type DNSUpstream = {
   id: Scalars["ID"]["output"];
   ip: Scalars["String"]["output"];
   name: Scalars["String"]["output"];
 };
 
-export type DnsUpstreamResolver = {
+export type DNSUpstreamResolver = {
   id: Scalars["ID"]["output"];
 };
 
-export type DnsUpstreamResolverInput = {
+export type DNSUpstreamResolverInput = {
   id: Scalars["ID"]["input"];
 };
 
@@ -1706,18 +1706,18 @@ export type DefinePluginPackageDataPayload = {
   success: Scalars["Boolean"]["output"];
 };
 
-export type DeleteAiModelError = OtherUserError | UnknownIdUserError;
+export type DeleteAIModelError = OtherUserError | UnknownIdUserError;
 
-export type DeleteAiModelPayload = {
+export type DeleteAIModelPayload = {
   deletedId?: Maybe<Scalars["ID"]["output"]>;
-  error?: Maybe<DeleteAiModelError>;
+  error?: Maybe<DeleteAIModelError>;
 };
 
-export type DeleteAiProviderError = OtherUserError | UnknownIdUserError;
+export type DeleteAIProviderError = OtherUserError | UnknownIdUserError;
 
-export type DeleteAiProviderPayload = {
+export type DeleteAIProviderPayload = {
   deletedId?: Maybe<Scalars["ID"]["output"]>;
-  error?: Maybe<DeleteAiProviderError>;
+  error?: Maybe<DeleteAIProviderError>;
 };
 
 export type DeleteAssistantSessionPayload = {
@@ -1750,11 +1750,11 @@ export type DeleteClientCertificatePayload = {
   id: Scalars["ID"]["output"];
 };
 
-export type DeleteDnsRewritePayload = {
+export type DeleteDNSRewritePayload = {
   deletedId: Scalars["ID"]["output"];
 };
 
-export type DeleteDnsUpstreamPayload = {
+export type DeleteDNSUpstreamPayload = {
   deletedId: Scalars["ID"]["output"];
 };
 
@@ -1884,7 +1884,7 @@ export type DeleteWorkflowPayload = {
   error?: Maybe<DeleteWorkflowError>;
 };
 
-export type DeletedAiProviderPayload = {
+export type DeletedAIProviderPayload = {
   deletedProviderId: Scalars["ID"]["output"];
 };
 
@@ -1924,11 +1924,11 @@ export type DeletedClientCertificatePayload = {
   id: Scalars["ID"]["output"];
 };
 
-export type DeletedDnsRewritePayload = {
+export type DeletedDNSRewritePayload = {
   deletedId: Scalars["ID"]["output"];
 };
 
-export type DeletedDnsUpstreamPayload = {
+export type DeletedDNSUpstreamPayload = {
   deletedId: Scalars["ID"]["output"];
 };
 
@@ -1965,7 +1965,7 @@ export type DeletedInterceptMessagePayload = {
   snapshot: Scalars["Snapshot"]["output"];
 };
 
-export type DeletedOobInteractionsPayload = {
+export type DeletedOOBInteractionsPayload = {
   deletedInteractionIds: Array<Scalars["ID"]["output"]>;
   snapshot: Scalars["Snapshot"]["output"];
 };
@@ -2346,16 +2346,16 @@ export type GuestUser = {
   settings?: Maybe<UserSettings>;
 };
 
-export type GuestUserPreviewPortableSettingsArgs = {
+export type GuestUserpreviewPortableSettingsArgs = {
   data: Scalars["JSON"]["input"];
   subsets?: Array<PortableSettingsSubset>;
 };
 
-export type Httpql = {
+export type HTTPQL = {
   code: Scalars["String"]["output"];
 };
 
-export type HttpqlInput = {
+export type HTTPQLInput = {
   code: Scalars["String"]["input"];
 };
 
@@ -2646,7 +2646,7 @@ export type InvalidGlobTermsUserError = UserError & {
   terms: Array<Scalars["String"]["output"]>;
 };
 
-export type InvalidHttpqlUserError = UserError & {
+export type InvalidHTTPQLUserError = UserError & {
   code: Scalars["String"]["output"];
   query: Scalars["String"]["output"];
 };
@@ -2661,7 +2661,7 @@ export type InvalidRegexUserError = UserError & {
   term: Scalars["String"]["output"];
 };
 
-export type InvalidStreamQlUserError = UserError & {
+export type InvalidStreamQLUserError = UserError & {
   code: Scalars["String"]["output"];
   query: Scalars["String"]["output"];
 };
@@ -2707,20 +2707,20 @@ export type MutationRoot = {
   cancelBackupTask: CancelBackupTaskPayload;
   cancelRestoreBackupTask: CancelRestoreBackupTaskPayload;
   cancelTask: CancelTaskPayload;
-  clearOOBInteractions: ClearOobInteractionsPayload;
+  clearOOBInteractions: ClearOOBInteractionsPayload;
   clearReplayEntryDraft: ClearReplayEntryDraftPayload;
   clearSitemapEntries: ClearSitemapEntriesPayload;
-  createAIModel: CreateAiModelPayload;
-  createAIProvider: CreateAiProviderPayload;
+  createAIModel: CreateAIModelPayload;
+  createAIProvider: CreateAIProviderPayload;
   createAssistantSession: CreateAssistantSessionPayload;
   createAutomateSession: CreateAutomateSessionPayload;
   createBackup: CreateBackupPayload;
-  createDnsRewrite: CreateDnsRewritePayload;
-  createDnsUpstream: CreateDnsUpstreamPayload;
+  createDnsRewrite: CreateDNSRewritePayload;
+  createDnsUpstream: CreateDNSUpstreamPayload;
   createEnvironment: CreateEnvironmentPayload;
   createFilterPreset: CreateFilterPresetPayload;
   createFinding: CreateFindingPayload;
-  createOOBSession: CreateOobSessionPayload;
+  createOOBSession: CreateOOBSessionPayload;
   createProject: CreateProjectPayload;
   createReplayPipelineHttpSession: CreateReplayPipelineHttpSessionPayload;
   createReplaySession: CreateReplaySessionPayload;
@@ -2735,8 +2735,8 @@ export type MutationRoot = {
   createUpstreamProxySocks: CreateUpstreamProxySocksPayload;
   createWorkflow: CreateWorkflowPayload;
   definePluginPackageData: DefinePluginPackageDataPayload;
-  deleteAIModel: DeleteAiModelPayload;
-  deleteAIProvider: DeleteAiProviderPayload;
+  deleteAIModel: DeleteAIModelPayload;
+  deleteAIProvider: DeleteAIProviderPayload;
   deleteAssistantSession: DeleteAssistantSessionPayload;
   deleteAutomateEntries: DeleteAutomateEntriesPayload;
   deleteAutomateSession: DeleteAutomateSessionPayload;
@@ -2744,8 +2744,8 @@ export type MutationRoot = {
   deleteBrowser: DeleteBrowserPayload;
   deleteClientCertificate: DeleteClientCertificatePayload;
   deleteDataExport: DeleteDataExportPayload;
-  deleteDnsRewrite: DeleteDnsRewritePayload;
-  deleteDnsUpstream: DeleteDnsUpstreamPayload;
+  deleteDnsRewrite: DeleteDNSRewritePayload;
+  deleteDnsUpstream: DeleteDNSUpstreamPayload;
   deleteEnvironment: DeleteEnvironmentPayload;
   deleteFilterPreset: DeleteFilterPresetPayload;
   deleteFindings: DeleteFindingsPayload;
@@ -2790,7 +2790,7 @@ export type MutationRoot = {
   pauseIntercept: PauseInterceptPayload;
   persistProject: PersistProjectPayload;
   rankClientCertificate: RankClientCertificatePayload;
-  rankDnsRewrite: RankDnsRewritePayload;
+  rankDnsRewrite: RankDNSRewritePayload;
   rankReplaySession: RankReplaySessionPayload;
   rankReplaySessionCollection: RankReplaySessionCollectionPayload;
   rankTamperRule: RankTamperRulePayload;
@@ -2834,7 +2834,7 @@ export type MutationRoot = {
   setPluginData: SetPluginDataPayload;
   setPluginPackageData: SetPluginPackageDataPayload;
   setProjectConfigStream: SetProjectConfigStreamPayload;
-  startAIProviderOAuthFlow: StartAiProviderOAuthFlowPayload;
+  startAIProviderOAuthFlow: StartAIProviderOAuthFlowPayload;
   startAuthenticationFlow: StartAuthenticationFlowPayload;
   startAutomateTask: StartAutomateTaskPayload;
   startDeleteStreamWsMessageTask: StartDeleteStreamWsMessageTaskPayload;
@@ -2842,7 +2842,7 @@ export type MutationRoot = {
   startProjectCompressTask: StartCompressTaskPayload;
   startReplayTask: StartReplayTaskPayload;
   stopReplayWsTasks: StopReplayWsTaskPayload;
-  testAIProvider: TestAiProviderPayload;
+  testAIProvider: TestAIProviderPayload;
   testExtractor: TestExtractorPayload;
   testTamperRule: TestTamperRulePayload;
   testUpstreamProxyHttp: TestUpstreamProxyHttpPayload;
@@ -2850,7 +2850,7 @@ export type MutationRoot = {
   testWorkflowActive: TestWorkflowActivePayload;
   testWorkflowConvert: TestWorkflowConvertPayload;
   testWorkflowPassive: TestWorkflowPassivePayload;
-  toggleDnsRewrite: ToggleDnsRewritePayload;
+  toggleDnsRewrite: ToggleDNSRewritePayload;
   togglePlugin: TogglePluginPayload;
   toggleTamperRule: ToggleTamperRulePayload;
   toggleUpstreamPlugin: ToggleUpstreamPluginPayload;
@@ -2860,13 +2860,13 @@ export type MutationRoot = {
   track: TrackPayload;
   uninstallPluginPackage: UninstallPluginPackagePayload;
   uninstallPluginPackages: UninstallPluginPackagesPayload;
-  updateAIModel: UpdateAiModelPayload;
-  updateAIProvider: UpdateAiProviderPayload;
+  updateAIModel: UpdateAIModelPayload;
+  updateAIProvider: UpdateAIProviderPayload;
   updateAutomateSession: UpdateAutomateSessionPayload;
   updateBrowser: UpdateBrowserPayload;
   updateClientCertificate: UpdateClientCertificatePayload;
-  updateDnsRewrite: UpdateDnsRewritePayload;
-  updateDnsUpstream: UpdateDnsUpstreamPayload;
+  updateDnsRewrite: UpdateDNSRewritePayload;
+  updateDnsUpstream: UpdateDNSUpstreamPayload;
   updateEnvironment: UpdateEnvironmentPayload;
   updateFilterPreset: UpdateFilterPresetPayload;
   updateFinding: UpdateFindingPayload;
@@ -2887,750 +2887,750 @@ export type MutationRoot = {
   uploadHostedFile: UploadHostedFilePayload;
 };
 
-export type MutationRootApplyPortableSettingsImportArgs = {
+export type MutationRootapplyPortableSettingsImportArgs = {
   input: ApplyPortableSettingsImportInput;
 };
 
-export type MutationRootCancelAutomateTaskArgs = {
+export type MutationRootcancelAutomateTaskArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootCancelBackupTaskArgs = {
+export type MutationRootcancelBackupTaskArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootCancelRestoreBackupTaskArgs = {
+export type MutationRootcancelRestoreBackupTaskArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootCancelTaskArgs = {
+export type MutationRootcancelTaskArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootClearReplayEntryDraftArgs = {
+export type MutationRootclearReplayEntryDraftArgs = {
   id: Scalars["ID"]["input"];
   kind: ReplaySessionKind;
 };
 
-export type MutationRootCreateAiModelArgs = {
-  input: CreateAiModelInput;
+export type MutationRootcreateAIModelArgs = {
+  input: CreateAIModelInput;
 };
 
-export type MutationRootCreateAiProviderArgs = {
-  input: CreateAiProviderInput;
+export type MutationRootcreateAIProviderArgs = {
+  input: CreateAIProviderInput;
 };
 
-export type MutationRootCreateAssistantSessionArgs = {
+export type MutationRootcreateAssistantSessionArgs = {
   input: CreateAssistantSessionInput;
 };
 
-export type MutationRootCreateAutomateSessionArgs = {
+export type MutationRootcreateAutomateSessionArgs = {
   input: CreateAutomateSessionInput;
 };
 
-export type MutationRootCreateBackupArgs = {
+export type MutationRootcreateBackupArgs = {
   projectId: Scalars["ID"]["input"];
 };
 
-export type MutationRootCreateDnsRewriteArgs = {
-  input: CreateDnsRewriteInput;
+export type MutationRootcreateDnsRewriteArgs = {
+  input: CreateDNSRewriteInput;
 };
 
-export type MutationRootCreateDnsUpstreamArgs = {
-  input: CreateDnsUpstreamInput;
+export type MutationRootcreateDnsUpstreamArgs = {
+  input: CreateDNSUpstreamInput;
 };
 
-export type MutationRootCreateEnvironmentArgs = {
+export type MutationRootcreateEnvironmentArgs = {
   input: CreateEnvironmentInput;
 };
 
-export type MutationRootCreateFilterPresetArgs = {
+export type MutationRootcreateFilterPresetArgs = {
   input: CreateFilterPresetInput;
 };
 
-export type MutationRootCreateFindingArgs = {
+export type MutationRootcreateFindingArgs = {
   input: CreateFindingInput;
   requestId: Scalars["ID"]["input"];
 };
 
-export type MutationRootCreateProjectArgs = {
+export type MutationRootcreateProjectArgs = {
   input: CreateProjectInput;
 };
 
-export type MutationRootCreateReplayPipelineHttpSessionArgs = {
+export type MutationRootcreateReplayPipelineHttpSessionArgs = {
   input: CreateReplayPipelineSessionInput;
 };
 
-export type MutationRootCreateReplaySessionArgs = {
+export type MutationRootcreateReplaySessionArgs = {
   input: CreateReplaySessionInput;
 };
 
-export type MutationRootCreateReplaySessionCollectionArgs = {
+export type MutationRootcreateReplaySessionCollectionArgs = {
   input: CreateReplaySessionCollectionInput;
 };
 
-export type MutationRootCreateRequestArgs = {
+export type MutationRootcreateRequestArgs = {
   input: CreateRequestInput;
 };
 
-export type MutationRootCreateScopeArgs = {
+export type MutationRootcreateScopeArgs = {
   input: CreateScopeInput;
 };
 
-export type MutationRootCreateSitemapEntriesArgs = {
+export type MutationRootcreateSitemapEntriesArgs = {
   requestId: Scalars["ID"]["input"];
 };
 
-export type MutationRootCreateTamperRuleArgs = {
+export type MutationRootcreateTamperRuleArgs = {
   input: CreateTamperRuleInput;
 };
 
-export type MutationRootCreateTamperRuleCollectionArgs = {
+export type MutationRootcreateTamperRuleCollectionArgs = {
   input: CreateTamperRuleCollectionInput;
 };
 
-export type MutationRootCreateUpstreamPluginArgs = {
+export type MutationRootcreateUpstreamPluginArgs = {
   input: CreateUpstreamPluginInput;
 };
 
-export type MutationRootCreateUpstreamProxyHttpArgs = {
+export type MutationRootcreateUpstreamProxyHttpArgs = {
   input: CreateUpstreamProxyHttpInput;
 };
 
-export type MutationRootCreateUpstreamProxySocksArgs = {
+export type MutationRootcreateUpstreamProxySocksArgs = {
   input: CreateUpstreamProxySocksInput;
 };
 
-export type MutationRootCreateWorkflowArgs = {
+export type MutationRootcreateWorkflowArgs = {
   input: CreateWorkflowInput;
 };
 
-export type MutationRootDefinePluginPackageDataArgs = {
+export type MutationRootdefinePluginPackageDataArgs = {
   id: Scalars["ID"]["input"];
   input: DefinePluginPackageDataInput;
 };
 
-export type MutationRootDeleteAiModelArgs = {
+export type MutationRootdeleteAIModelArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteAiProviderArgs = {
+export type MutationRootdeleteAIProviderArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteAssistantSessionArgs = {
+export type MutationRootdeleteAssistantSessionArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteAutomateEntriesArgs = {
+export type MutationRootdeleteAutomateEntriesArgs = {
   ids: Array<Scalars["ID"]["input"]>;
 };
 
-export type MutationRootDeleteAutomateSessionArgs = {
+export type MutationRootdeleteAutomateSessionArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteBackupArgs = {
+export type MutationRootdeleteBackupArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteClientCertificateArgs = {
+export type MutationRootdeleteClientCertificateArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteDataExportArgs = {
+export type MutationRootdeleteDataExportArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteDnsRewriteArgs = {
+export type MutationRootdeleteDnsRewriteArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteDnsUpstreamArgs = {
+export type MutationRootdeleteDnsUpstreamArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteEnvironmentArgs = {
+export type MutationRootdeleteEnvironmentArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteFilterPresetArgs = {
+export type MutationRootdeleteFilterPresetArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteFindingsArgs = {
+export type MutationRootdeleteFindingsArgs = {
   input?: InputMaybe<DeleteFindingsInput>;
 };
 
-export type MutationRootDeleteHostedFileArgs = {
+export type MutationRootdeleteHostedFileArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteInterceptEntriesArgs = {
-  filter?: InputMaybe<HttpqlInput>;
+export type MutationRootdeleteInterceptEntriesArgs = {
+  filter?: InputMaybe<HTTPQLInput>;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type MutationRootDeleteInterceptEntryArgs = {
+export type MutationRootdeleteInterceptEntryArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeletePluginPackageDataArgs = {
+export type MutationRootdeletePluginPackageDataArgs = {
   id: Scalars["ID"]["input"];
   key: Scalars["String"]["input"];
 };
 
-export type MutationRootDeleteProjectArgs = {
+export type MutationRootdeleteProjectArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteReplaySessionCollectionArgs = {
+export type MutationRootdeleteReplaySessionCollectionArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteReplaySessionsArgs = {
+export type MutationRootdeleteReplaySessionsArgs = {
   ids: Array<Scalars["ID"]["input"]>;
 };
 
-export type MutationRootDeleteScopeArgs = {
+export type MutationRootdeleteScopeArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteSitemapEntriesArgs = {
+export type MutationRootdeleteSitemapEntriesArgs = {
   ids: Array<Scalars["ID"]["input"]>;
 };
 
-export type MutationRootDeleteTamperRuleArgs = {
+export type MutationRootdeleteTamperRuleArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteTamperRuleCollectionArgs = {
+export type MutationRootdeleteTamperRuleCollectionArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteUpstreamPluginArgs = {
+export type MutationRootdeleteUpstreamPluginArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteUpstreamProxyHttpArgs = {
+export type MutationRootdeleteUpstreamProxyHttpArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteUpstreamProxySocksArgs = {
+export type MutationRootdeleteUpstreamProxySocksArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDeleteWorkflowArgs = {
+export type MutationRootdeleteWorkflowArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDropInterceptMessageArgs = {
+export type MutationRootdropInterceptMessageArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootDuplicateAutomateSessionArgs = {
+export type MutationRootduplicateAutomateSessionArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootExportAutomateEntriesArgs = {
+export type MutationRootexportAutomateEntriesArgs = {
   input: ExportAutomateEntriesInput;
 };
 
-export type MutationRootExportFindingsArgs = {
+export type MutationRootexportFindingsArgs = {
   input: ExportFindingsInput;
 };
 
-export type MutationRootExportPluginPackageDataArgs = {
+export type MutationRootexportPluginPackageDataArgs = {
   input: ExportPluginPackageDataInput;
 };
 
-export type MutationRootExportPortableSettingsArgs = {
+export type MutationRootexportPortableSettingsArgs = {
   input: ExportPortableSettingsInput;
 };
 
-export type MutationRootExportSitemapEntriesArgs = {
+export type MutationRootexportSitemapEntriesArgs = {
   input: ExportSitemapEntriesInput;
 };
 
-export type MutationRootExportTamperArgs = {
+export type MutationRootexportTamperArgs = {
   input: ExportTamperInput;
 };
 
-export type MutationRootForwardInterceptMessageArgs = {
+export type MutationRootforwardInterceptMessageArgs = {
   id: Scalars["ID"]["input"];
   input?: InputMaybe<ForwardInterceptMessageInput>;
 };
 
-export type MutationRootGlobalizeWorkflowArgs = {
+export type MutationRootglobalizeWorkflowArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootHideFindingsArgs = {
+export type MutationRoothideFindingsArgs = {
   input?: InputMaybe<HideFindingsInput>;
 };
 
-export type MutationRootImportCertificateArgs = {
+export type MutationRootimportCertificateArgs = {
   input: ImportCertificateInput;
 };
 
-export type MutationRootImportClientCertificateArgs = {
+export type MutationRootimportClientCertificateArgs = {
   input: ImportClientCertificateInput;
 };
 
-export type MutationRootImportDataArgs = {
+export type MutationRootimportDataArgs = {
   input: ImportDataInput;
 };
 
-export type MutationRootInstallPluginPackageArgs = {
+export type MutationRootinstallPluginPackageArgs = {
   input: InstallPluginPackageInput;
 };
 
-export type MutationRootInstallPluginPackagesArgs = {
+export type MutationRootinstallPluginPackagesArgs = {
   input: InstallPluginPackagesInput;
 };
 
-export type MutationRootLocalizeWorkflowArgs = {
+export type MutationRootlocalizeWorkflowArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootMoveReplaySessionArgs = {
+export type MutationRootmoveReplaySessionArgs = {
   collectionId: Scalars["ID"]["input"];
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootMoveTamperRuleArgs = {
+export type MutationRootmoveTamperRuleArgs = {
   collectionId: Scalars["ID"]["input"];
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootPauseAutomateTaskArgs = {
+export type MutationRootpauseAutomateTaskArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootPersistProjectArgs = {
+export type MutationRootpersistProjectArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootRankClientCertificateArgs = {
-  id: Scalars["ID"]["input"];
-  input: RankInput;
-};
-
-export type MutationRootRankDnsRewriteArgs = {
+export type MutationRootrankClientCertificateArgs = {
   id: Scalars["ID"]["input"];
   input: RankInput;
 };
 
-export type MutationRootRankReplaySessionArgs = {
+export type MutationRootrankDnsRewriteArgs = {
   id: Scalars["ID"]["input"];
   input: RankInput;
 };
 
-export type MutationRootRankReplaySessionCollectionArgs = {
+export type MutationRootrankReplaySessionArgs = {
   id: Scalars["ID"]["input"];
   input: RankInput;
 };
 
-export type MutationRootRankTamperRuleArgs = {
+export type MutationRootrankReplaySessionCollectionArgs = {
+  id: Scalars["ID"]["input"];
+  input: RankInput;
+};
+
+export type MutationRootrankTamperRuleArgs = {
   id: Scalars["ID"]["input"];
   input: RankTamperRuleInput;
 };
 
-export type MutationRootRankUpstreamPluginArgs = {
+export type MutationRootrankUpstreamPluginArgs = {
   id: Scalars["ID"]["input"];
   input: RankInput;
 };
 
-export type MutationRootRankUpstreamProxyHttpArgs = {
+export type MutationRootrankUpstreamProxyHttpArgs = {
   id: Scalars["ID"]["input"];
   input: RankInput;
 };
 
-export type MutationRootRankUpstreamProxySocksArgs = {
+export type MutationRootrankUpstreamProxySocksArgs = {
   id: Scalars["ID"]["input"];
   input: RankInput;
 };
 
-export type MutationRootRefreshAuthenticationTokenArgs = {
+export type MutationRootrefreshAuthenticationTokenArgs = {
   refreshToken: Scalars["Token"]["input"];
 };
 
-export type MutationRootRenameAssistantSessionArgs = {
+export type MutationRootrenameAssistantSessionArgs = {
   id: Scalars["ID"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type MutationRootRenameAutomateEntryArgs = {
+export type MutationRootrenameAutomateEntryArgs = {
   id: Scalars["ID"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type MutationRootRenameAutomateSessionArgs = {
+export type MutationRootrenameAutomateSessionArgs = {
   id: Scalars["ID"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type MutationRootRenameBackupArgs = {
+export type MutationRootrenameBackupArgs = {
   id: Scalars["ID"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type MutationRootRenameDataExportArgs = {
+export type MutationRootrenameDataExportArgs = {
   id: Scalars["ID"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type MutationRootRenameHostedFileArgs = {
+export type MutationRootrenameHostedFileArgs = {
   id: Scalars["ID"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type MutationRootRenameProjectArgs = {
+export type MutationRootrenameProjectArgs = {
   id: Scalars["ID"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type MutationRootRenameReplaySessionArgs = {
+export type MutationRootrenameReplaySessionArgs = {
   id: Scalars["ID"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type MutationRootRenameReplaySessionCollectionArgs = {
+export type MutationRootrenameReplaySessionCollectionArgs = {
   id: Scalars["ID"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type MutationRootRenameScopeArgs = {
+export type MutationRootrenameScopeArgs = {
   id: Scalars["ID"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type MutationRootRenameTamperRuleArgs = {
+export type MutationRootrenameTamperRuleArgs = {
   id: Scalars["ID"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type MutationRootRenameTamperRuleCollectionArgs = {
+export type MutationRootrenameTamperRuleCollectionArgs = {
   id: Scalars["ID"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type MutationRootRenameWorkflowArgs = {
+export type MutationRootrenameWorkflowArgs = {
   id: Scalars["ID"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type MutationRootRenderRequestArgs = {
+export type MutationRootrenderRequestArgs = {
   id: Scalars["ID"]["input"];
   input: RenderRequestInput;
 };
 
-export type MutationRootRestoreBackupArgs = {
+export type MutationRootrestoreBackupArgs = {
   input: RestoreBackupInput;
 };
 
-export type MutationRootResumeAutomateTaskArgs = {
+export type MutationRootresumeAutomateTaskArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootRunActiveWorkflowArgs = {
+export type MutationRootrunActiveWorkflowArgs = {
   id: Scalars["ID"]["input"];
   input: RunActiveWorkflowInput;
 };
 
-export type MutationRootRunConvertWorkflowArgs = {
+export type MutationRootrunConvertWorkflowArgs = {
   id: Scalars["ID"]["input"];
   input: Scalars["Blob"]["input"];
 };
 
-export type MutationRootSelectEnvironmentArgs = {
+export type MutationRootselectEnvironmentArgs = {
   id?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type MutationRootSelectProjectArgs = {
+export type MutationRootselectProjectArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootSendAssistantMessageArgs = {
+export type MutationRootsendAssistantMessageArgs = {
   message?: InputMaybe<Scalars["String"]["input"]>;
   sessionId: Scalars["ID"]["input"];
 };
 
-export type MutationRootSendReplayTaskMessageArgs = {
+export type MutationRootsendReplayTaskMessageArgs = {
   input: SendReplayTaskMessageInput;
   task: Scalars["ID"]["input"];
 };
 
-export type MutationRootSendReplayTaskMessageDraftArgs = {
+export type MutationRootsendReplayTaskMessageDraftArgs = {
   task: Scalars["ID"]["input"];
 };
 
-export type MutationRootSetActiveReplayPipelineEntryHttpEntryArgs = {
+export type MutationRootsetActiveReplayPipelineEntryHttpEntryArgs = {
   httpEntryId: Scalars["ID"]["input"];
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootSetActiveReplaySessionEntryArgs = {
+export type MutationRootsetActiveReplaySessionEntryArgs = {
   entryId: Scalars["ID"]["input"];
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootSetGlobalConfigPortArgs = {
+export type MutationRootsetGlobalConfigPortArgs = {
   input: Scalars["Int"]["input"];
 };
 
-export type MutationRootSetGlobalConfigProjectArgs = {
+export type MutationRootsetGlobalConfigProjectArgs = {
   input: SetConfigProjectInput;
 };
 
-export type MutationRootSetInstanceSettingsArgs = {
+export type MutationRootsetInstanceSettingsArgs = {
   input: SetInstanceSettingsInput;
 };
 
-export type MutationRootSetInterceptOptionsArgs = {
+export type MutationRootsetInterceptOptionsArgs = {
   input: InterceptOptionsInput;
 };
 
-export type MutationRootSetPassthroughOptionsArgs = {
+export type MutationRootsetPassthroughOptionsArgs = {
   input?: InputMaybe<SetPassthroughOptionsInput>;
 };
 
-export type MutationRootSetPluginDataArgs = {
+export type MutationRootsetPluginDataArgs = {
   data: Scalars["JSON"]["input"];
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootSetPluginPackageDataArgs = {
+export type MutationRootsetPluginPackageDataArgs = {
   data: Scalars["JSON"]["input"];
   id: Scalars["ID"]["input"];
   key: Scalars["String"]["input"];
 };
 
-export type MutationRootSetProjectConfigStreamArgs = {
+export type MutationRootsetProjectConfigStreamArgs = {
   input: ProjectConfigStreamInput;
 };
 
-export type MutationRootStartAiProviderOAuthFlowArgs = {
-  input: StartAiProviderOAuthFlowInput;
+export type MutationRootstartAIProviderOAuthFlowArgs = {
+  input: StartAIProviderOAuthFlowInput;
 };
 
-export type MutationRootStartAutomateTaskArgs = {
+export type MutationRootstartAutomateTaskArgs = {
   automateSessionId: Scalars["ID"]["input"];
 };
 
-export type MutationRootStartDeleteStreamWsMessageTaskArgs = {
+export type MutationRootstartDeleteStreamWsMessageTaskArgs = {
   input: StartDeleteStreamWsMessageTaskInput;
 };
 
-export type MutationRootStartExportRequestsTaskArgs = {
+export type MutationRootstartExportRequestsTaskArgs = {
   input: StartExportRequestsTaskInput;
 };
 
-export type MutationRootStartProjectCompressTaskArgs = {
+export type MutationRootstartProjectCompressTaskArgs = {
   projectId: Scalars["ID"]["input"];
 };
 
-export type MutationRootStartReplayTaskArgs = {
+export type MutationRootstartReplayTaskArgs = {
   sessionId: Scalars["ID"]["input"];
 };
 
-export type MutationRootStopReplayWsTasksArgs = {
+export type MutationRootstopReplayWsTasksArgs = {
   taskIds: Array<Scalars["ID"]["input"]>;
 };
 
-export type MutationRootTestAiProviderArgs = {
-  input: TestAiProviderInput;
+export type MutationRoottestAIProviderArgs = {
+  input: TestAIProviderInput;
 };
 
-export type MutationRootTestExtractorArgs = {
+export type MutationRoottestExtractorArgs = {
   input: TestExtractorInput;
 };
 
-export type MutationRootTestTamperRuleArgs = {
+export type MutationRoottestTamperRuleArgs = {
   input: TestTamperRuleInput;
 };
 
-export type MutationRootTestUpstreamProxyHttpArgs = {
+export type MutationRoottestUpstreamProxyHttpArgs = {
   input: TestUpstreamProxyHttpInput;
 };
 
-export type MutationRootTestUpstreamProxySocksArgs = {
+export type MutationRoottestUpstreamProxySocksArgs = {
   input: TestUpstreamProxySocksInput;
 };
 
-export type MutationRootTestWorkflowActiveArgs = {
+export type MutationRoottestWorkflowActiveArgs = {
   input: TestWorkflowActiveInput;
 };
 
-export type MutationRootTestWorkflowConvertArgs = {
+export type MutationRoottestWorkflowConvertArgs = {
   input: TestWorkflowConvertInput;
 };
 
-export type MutationRootTestWorkflowPassiveArgs = {
+export type MutationRoottestWorkflowPassiveArgs = {
   input: TestWorkflowPassiveInput;
 };
 
-export type MutationRootToggleDnsRewriteArgs = {
+export type MutationRoottoggleDnsRewriteArgs = {
   enabled: Scalars["Boolean"]["input"];
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootTogglePluginArgs = {
+export type MutationRoottogglePluginArgs = {
   enabled: Scalars["Boolean"]["input"];
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootToggleTamperRuleArgs = {
+export type MutationRoottoggleTamperRuleArgs = {
   enabled: Scalars["Boolean"]["input"];
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootToggleUpstreamPluginArgs = {
+export type MutationRoottoggleUpstreamPluginArgs = {
   enabled: Scalars["Boolean"]["input"];
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootToggleUpstreamProxyHttpArgs = {
+export type MutationRoottoggleUpstreamProxyHttpArgs = {
   enabled: Scalars["Boolean"]["input"];
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootToggleUpstreamProxySocksArgs = {
+export type MutationRoottoggleUpstreamProxySocksArgs = {
   enabled: Scalars["Boolean"]["input"];
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootToggleWorkflowArgs = {
+export type MutationRoottoggleWorkflowArgs = {
   enabled: Scalars["Boolean"]["input"];
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootTrackArgs = {
+export type MutationRoottrackArgs = {
   input: TrackInput;
 };
 
-export type MutationRootUninstallPluginPackageArgs = {
+export type MutationRootuninstallPluginPackageArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type MutationRootUninstallPluginPackagesArgs = {
+export type MutationRootuninstallPluginPackagesArgs = {
   ids: Array<Scalars["ID"]["input"]>;
 };
 
-export type MutationRootUpdateAiModelArgs = {
+export type MutationRootupdateAIModelArgs = {
   id: Scalars["ID"]["input"];
-  input: UpdateAiModelInput;
+  input: UpdateAIModelInput;
 };
 
-export type MutationRootUpdateAiProviderArgs = {
+export type MutationRootupdateAIProviderArgs = {
   id: Scalars["ID"]["input"];
-  input: UpdateAiProviderInput;
+  input: UpdateAIProviderInput;
 };
 
-export type MutationRootUpdateAutomateSessionArgs = {
+export type MutationRootupdateAutomateSessionArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateAutomateSessionInput;
 };
 
-export type MutationRootUpdateClientCertificateArgs = {
+export type MutationRootupdateClientCertificateArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateClientCertificateInput;
 };
 
-export type MutationRootUpdateDnsRewriteArgs = {
+export type MutationRootupdateDnsRewriteArgs = {
   id: Scalars["ID"]["input"];
-  input: UpdateDnsRewriteInput;
+  input: UpdateDNSRewriteInput;
 };
 
-export type MutationRootUpdateDnsUpstreamArgs = {
+export type MutationRootupdateDnsUpstreamArgs = {
   id: Scalars["ID"]["input"];
-  input: UpdateDnsUpstreamInput;
+  input: UpdateDNSUpstreamInput;
 };
 
-export type MutationRootUpdateEnvironmentArgs = {
+export type MutationRootupdateEnvironmentArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateEnvironmentInput;
 };
 
-export type MutationRootUpdateFilterPresetArgs = {
+export type MutationRootupdateFilterPresetArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateFilterPresetInput;
 };
 
-export type MutationRootUpdateFindingArgs = {
+export type MutationRootupdateFindingArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateFindingInput;
 };
 
-export type MutationRootUpdatePortableSettingsArgs = {
+export type MutationRootupdatePortableSettingsArgs = {
   input: UpdatePortableSettingsInput;
 };
 
-export type MutationRootUpdateReplayEntryDraftArgs = {
+export type MutationRootupdateReplayEntryDraftArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateReplayEntryDraftInput;
 };
 
-export type MutationRootUpdateReplayEntryHttpPipelineDraftHttpEntriesArgs = {
+export type MutationRootupdateReplayEntryHttpPipelineDraftHttpEntriesArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateReplayEntryHttpPipelineDraftHttpEntriesInput;
 };
 
-export type MutationRootUpdateReplaySessionSettingsArgs = {
+export type MutationRootupdateReplaySessionSettingsArgs = {
   id: Scalars["ID"]["input"];
   input: ReplaySessionSettingsInput;
 };
 
-export type MutationRootUpdateRequestMetadataArgs = {
+export type MutationRootupdateRequestMetadataArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateRequestMetadataInput;
 };
 
-export type MutationRootUpdateScopeArgs = {
+export type MutationRootupdateScopeArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateScopeInput;
 };
 
-export type MutationRootUpdateStreamArgs = {
+export type MutationRootupdateStreamArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateStreamInput;
 };
 
-export type MutationRootUpdateStreamWsMessageArgs = {
+export type MutationRootupdateStreamWsMessageArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateStreamWsMessageInput;
 };
 
-export type MutationRootUpdateTamperRuleArgs = {
+export type MutationRootupdateTamperRuleArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateTamperRuleInput;
 };
 
-export type MutationRootUpdateUpstreamPluginArgs = {
+export type MutationRootupdateUpstreamPluginArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateUpstreamPluginInput;
 };
 
-export type MutationRootUpdateUpstreamProxyHttpArgs = {
+export type MutationRootupdateUpstreamProxyHttpArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateUpstreamProxyHttpInput;
 };
 
-export type MutationRootUpdateUpstreamProxySocksArgs = {
+export type MutationRootupdateUpstreamProxySocksArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateUpstreamProxySocksInput;
 };
 
-export type MutationRootUpdateViewerSettingsArgs = {
+export type MutationRootupdateViewerSettingsArgs = {
   input: UpdateViewerSettingsInput;
 };
 
-export type MutationRootUpdateWorkflowArgs = {
+export type MutationRootupdateWorkflowArgs = {
   id: Scalars["ID"]["input"];
   input: UpdateWorkflowInput;
 };
 
-export type MutationRootUploadHostedFileArgs = {
+export type MutationRootuploadHostedFileArgs = {
   input: UploadHostedFileInput;
 };
 
@@ -3648,10 +3648,10 @@ export type NewerVersionUserError = UserError & {
   version: Scalars["Int"]["output"];
 };
 
-export type OobInteraction = {
+export type OOBInteraction = {
   fullId: Scalars["String"]["output"];
   id: Scalars["ID"]["output"];
-  metadata?: Maybe<OobInteractionMetadata>;
+  metadata?: Maybe<OOBInteractionMetadata>;
   protocol: OobInteractionProtocol;
   rawRequest: Scalars["String"]["output"];
   rawResponse?: Maybe<Scalars["String"]["output"]>;
@@ -3659,43 +3659,43 @@ export type OobInteraction = {
   timestamp: Scalars["Timestamp"]["output"];
 };
 
-export type OobInteractionConnection = {
+export type OOBInteractionConnection = {
   count: Count;
   /** A list of edges. */
-  edges: Array<OobInteractionEdge>;
+  edges: Array<OOBInteractionEdge>;
   /** A list of nodes. */
-  nodes: Array<OobInteraction>;
+  nodes: Array<OOBInteraction>;
   /** Information to aid in pagination. */
   pageInfo: PageInfo;
   snapshot: Scalars["Snapshot"]["output"];
 };
 
 /** An edge in a connection. */
-export type OobInteractionEdge = {
+export type OOBInteractionEdge = {
   /** A cursor for use in pagination */
   cursor: Scalars["String"]["output"];
   /** The item at the end of the edge */
-  node: OobInteraction;
+  node: OOBInteraction;
 };
 
-export type OobInteractionMetadata =
-  | OobInteractionMetadataDns
-  | OobInteractionMetadataSmtp;
+export type OOBInteractionMetadata =
+  | OOBInteractionMetadataDns
+  | OOBInteractionMetadataSmtp;
 
-export type OobInteractionMetadataDns = {
+export type OOBInteractionMetadataDns = {
   queryType: Scalars["String"]["output"];
 };
 
-export type OobInteractionMetadataSmtp = {
+export type OOBInteractionMetadataSmtp = {
   from: Scalars["String"]["output"];
 };
 
-export type OobSession = {
+export type OOBSession = {
   createdAt: Scalars["Timestamp"]["output"];
   hostname: Scalars["String"]["output"];
 };
 
-export type OobUserError = UserError & {
+export type OOBUserError = UserError & {
   code: Scalars["String"]["output"];
   reason: OobErrorReason;
 };
@@ -3710,7 +3710,7 @@ export { OobInteractionProtocol };
 
 export { OpenAIProviderAPI };
 
-export type OpenAiProviderConfigurationInput = {
+export type OpenAIProviderConfigurationInput = {
   api: OpenAIProviderAPI;
   url?: InputMaybe<Scalars["Url"]["input"]>;
 };
@@ -4024,17 +4024,17 @@ export type ProjectUserError = UserError & {
   reason: ProjectErrorReason;
 };
 
-export type Query = Httpql | StreamQl;
+export type Query = HTTPQL | StreamQL;
 
 export type QueryInput =
-  | { HTTPQL: HttpqlInput; streamQL?: never }
-  | { HTTPQL?: never; streamQL: StreamQlInput };
+  | { HTTPQL: HTTPQLInput; streamQL?: never }
+  | { HTTPQL?: never; streamQL: StreamQLInput };
 
 export type QueryRoot = {
-  aiAwsProfiles: Array<AiAwsProfile>;
-  aiProviderModels: Array<AiProviderModels>;
-  aiProviderModelsById?: Maybe<AiProviderModels>;
-  aiProviders: Array<AiProvider>;
+  aiAwsProfiles: Array<AIAwsProfile>;
+  aiProviderModels: Array<AIProviderModels>;
+  aiProviderModelsById?: Maybe<AIProviderModels>;
+  aiProviders: Array<AIProvider>;
   assistantModels: Array<AssistantModel>;
   assistantSession?: Maybe<AssistantSession>;
   assistantSessions: Array<AssistantSession>;
@@ -4052,8 +4052,8 @@ export type QueryRoot = {
   currentProject?: Maybe<CurrentProject>;
   dataExport?: Maybe<DataExport>;
   dataExports: Array<DataExport>;
-  dnsRewrites: Array<DnsRewrite>;
-  dnsUpstreams: Array<DnsUpstream>;
+  dnsRewrites: Array<DNSRewrite>;
+  dnsUpstreams: Array<DNSUpstream>;
   environment?: Maybe<Environment>;
   environmentContext: EnvironmentContext;
   environments: Array<Environment>;
@@ -4073,8 +4073,8 @@ export type QueryRoot = {
   interceptMessages: InterceptMessageConnection;
   interceptOptions: InterceptOptions;
   interceptStatus: InterceptStatus;
-  oobInteractions: OobInteractionConnection;
-  oobSession?: Maybe<OobSession>;
+  oobInteractions: OOBInteractionConnection;
+  oobSession?: Maybe<OOBSession>;
   passthroughOptions?: Maybe<PassthroughOptions>;
   pluginPackage?: Maybe<PluginPackage>;
   pluginPackageByManifest?: Maybe<PluginPackage>;
@@ -4119,61 +4119,61 @@ export type QueryRoot = {
   workflows: Array<Workflow>;
 };
 
-export type QueryRootAiProviderModelsByIdArgs = {
+export type QueryRootaiProviderModelsByIdArgs = {
   providerId: Scalars["ID"]["input"];
 };
 
-export type QueryRootAssistantSessionArgs = {
+export type QueryRootassistantSessionArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootAutomateEntryArgs = {
+export type QueryRootautomateEntryArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootAutomateSessionArgs = {
+export type QueryRootautomateSessionArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootAutomateSessionsArgs = {
+export type QueryRootautomateSessionsArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
   last?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
-export type QueryRootAutomateTasksArgs = {
+export type QueryRootautomateTasksArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
   last?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
-export type QueryRootBackupArgs = {
+export type QueryRootbackupArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootClientCertificateArgs = {
+export type QueryRootclientCertificateArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootDataExportArgs = {
+export type QueryRootdataExportArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootEnvironmentArgs = {
+export type QueryRootenvironmentArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootFilterPresetArgs = {
+export type QueryRootfilterPresetArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootFindingArgs = {
+export type QueryRootfindingArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootFindingsArgs = {
+export type QueryRootfindingsArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
   filter?: InputMaybe<FilterClauseFindingInput>;
@@ -4182,43 +4182,43 @@ export type QueryRootFindingsArgs = {
   order?: InputMaybe<FindingOrderInput>;
 };
 
-export type QueryRootFindingsByOffsetArgs = {
+export type QueryRootfindingsByOffsetArgs = {
   filter?: InputMaybe<FilterClauseFindingInput>;
   limit?: InputMaybe<Scalars["Int"]["input"]>;
   offset?: InputMaybe<Scalars["Int"]["input"]>;
   order?: InputMaybe<FindingOrderInput>;
 };
 
-export type QueryRootInterceptEntriesArgs = {
+export type QueryRootinterceptEntriesArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
-  filter?: InputMaybe<HttpqlInput>;
+  filter?: InputMaybe<HTTPQLInput>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
   last?: InputMaybe<Scalars["Int"]["input"]>;
   order?: InputMaybe<InterceptEntryOrderInput>;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type QueryRootInterceptEntriesByOffsetArgs = {
-  filter?: InputMaybe<HttpqlInput>;
+export type QueryRootinterceptEntriesByOffsetArgs = {
+  filter?: InputMaybe<HTTPQLInput>;
   limit?: InputMaybe<Scalars["Int"]["input"]>;
   offset?: InputMaybe<Scalars["Int"]["input"]>;
   order?: InputMaybe<InterceptEntryOrderInput>;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type QueryRootInterceptEntryArgs = {
+export type QueryRootinterceptEntryArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootInterceptEntryOffsetArgs = {
-  filter?: InputMaybe<HttpqlInput>;
+export type QueryRootinterceptEntryOffsetArgs = {
+  filter?: InputMaybe<HTTPQLInput>;
   id: Scalars["ID"]["input"];
   order?: InputMaybe<InterceptEntryOrderInput>;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type QueryRootInterceptMessagesArgs = {
+export type QueryRootinterceptMessagesArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
@@ -4226,160 +4226,160 @@ export type QueryRootInterceptMessagesArgs = {
   last?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
-export type QueryRootOobInteractionsArgs = {
+export type QueryRootoobInteractionsArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
   last?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
-export type QueryRootPluginPackageArgs = {
+export type QueryRootpluginPackageArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootPluginPackageByManifestArgs = {
+export type QueryRootpluginPackageByManifestArgs = {
   manifestId: Scalars["ID"]["input"];
 };
 
-export type QueryRootPluginPackageDataArgs = {
+export type QueryRootpluginPackageDataArgs = {
   id: Scalars["ID"]["input"];
   key: Scalars["String"]["input"];
 };
 
-export type QueryRootReplayEntryArgs = {
+export type QueryRootreplayEntryArgs = {
   id: Scalars["ID"]["input"];
   sessionKind: ReplaySessionKind;
 };
 
-export type QueryRootReplaySessionArgs = {
+export type QueryRootreplaySessionArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootReplaySessionCollectionArgs = {
+export type QueryRootreplaySessionCollectionArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootReplaySessionCollectionsArgs = {
+export type QueryRootreplaySessionCollectionsArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
   last?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
-export type QueryRootReplaySessionsArgs = {
+export type QueryRootreplaySessionsArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
   last?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
-export type QueryRootRequestArgs = {
+export type QueryRootrequestArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootRequestOffsetArgs = {
-  filter?: InputMaybe<HttpqlInput>;
+export type QueryRootrequestOffsetArgs = {
+  filter?: InputMaybe<HTTPQLInput>;
   id: Scalars["ID"]["input"];
   order?: InputMaybe<RequestResponseOrderInput>;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type QueryRootRequestsArgs = {
+export type QueryRootrequestsArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
-  filter?: InputMaybe<HttpqlInput>;
+  filter?: InputMaybe<HTTPQLInput>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
   last?: InputMaybe<Scalars["Int"]["input"]>;
   order?: InputMaybe<RequestResponseOrderInput>;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type QueryRootRequestsByOffsetArgs = {
-  filter?: InputMaybe<HttpqlInput>;
+export type QueryRootrequestsByOffsetArgs = {
+  filter?: InputMaybe<HTTPQLInput>;
   limit?: InputMaybe<Scalars["Int"]["input"]>;
   offset?: InputMaybe<Scalars["Int"]["input"]>;
   order?: InputMaybe<RequestResponseOrderInput>;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type QueryRootResponseArgs = {
+export type QueryRootresponseArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootScopeArgs = {
+export type QueryRootscopeArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootSitemapDescendantEntriesArgs = {
+export type QueryRootsitemapDescendantEntriesArgs = {
   depth: SitemapDescendantsDepth;
   parentId: Scalars["ID"]["input"];
 };
 
-export type QueryRootSitemapEntryArgs = {
+export type QueryRootsitemapEntryArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootSitemapRootEntriesArgs = {
+export type QueryRootsitemapRootEntriesArgs = {
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type QueryRootStreamArgs = {
+export type QueryRootstreamArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootStreamWsMessageArgs = {
+export type QueryRootstreamWsMessageArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootStreamWsMessageEditArgs = {
+export type QueryRootstreamWsMessageEditArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootStreamWsMessagesArgs = {
+export type QueryRootstreamWsMessagesArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
-  filter?: InputMaybe<StreamQlInput>;
+  filter?: InputMaybe<StreamQLInput>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
   last?: InputMaybe<Scalars["Int"]["input"]>;
   order?: InputMaybe<StreamWsMessageOrderInput>;
   streamId: Scalars["ID"]["input"];
 };
 
-export type QueryRootStreamWsMessagesByOffsetArgs = {
-  filter?: InputMaybe<StreamQlInput>;
+export type QueryRootstreamWsMessagesByOffsetArgs = {
+  filter?: InputMaybe<StreamQLInput>;
   limit?: InputMaybe<Scalars["Int"]["input"]>;
   offset?: InputMaybe<Scalars["Int"]["input"]>;
   order?: InputMaybe<StreamWsMessageOrderInput>;
   streamId: Scalars["ID"]["input"];
 };
 
-export type QueryRootStreamsArgs = {
+export type QueryRootstreamsArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
-  filter?: InputMaybe<StreamQlInput>;
+  filter?: InputMaybe<StreamQLInput>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
   last?: InputMaybe<Scalars["Int"]["input"]>;
   order?: InputMaybe<StreamOrderInput>;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type QueryRootStreamsByOffsetArgs = {
-  filter?: InputMaybe<StreamQlInput>;
+export type QueryRootstreamsByOffsetArgs = {
+  filter?: InputMaybe<StreamQLInput>;
   limit?: InputMaybe<Scalars["Int"]["input"]>;
   offset?: InputMaybe<Scalars["Int"]["input"]>;
   order?: InputMaybe<StreamOrderInput>;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type QueryRootTamperRuleArgs = {
+export type QueryRoottamperRuleArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootTamperRuleCollectionArgs = {
+export type QueryRoottamperRuleCollectionArgs = {
   id: Scalars["ID"]["input"];
 };
 
-export type QueryRootWorkflowArgs = {
+export type QueryRootworkflowArgs = {
   id: Scalars["ID"]["input"];
 };
 
@@ -4397,8 +4397,8 @@ export type RankClientCertificatePayload = {
   certificate: ClientCertificate;
 };
 
-export type RankDnsRewritePayload = {
-  rewrite: DnsRewrite;
+export type RankDNSRewritePayload = {
+  rewrite: DNSRewrite;
 };
 
 export { RankErrorReason };
@@ -4825,7 +4825,7 @@ export type ReplaySessionHttp = ReplaySession & {
   settings?: Maybe<ReplaySessionHttpSettings>;
 };
 
-export type ReplaySessionHttpEntriesArgs = {
+export type ReplaySessionHttpentriesArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
@@ -4843,7 +4843,7 @@ export type ReplaySessionHttpPipeline = ReplaySession & {
   settings?: Maybe<ReplaySessionHttpPipelineSettings>;
 };
 
-export type ReplaySessionHttpPipelineEntriesArgs = {
+export type ReplaySessionHttpPipelineentriesArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
@@ -4890,7 +4890,7 @@ export type ReplaySessionWs = ReplaySession & {
   rank: Scalars["Rank"]["output"];
 };
 
-export type ReplaySessionWsEntriesArgs = {
+export type ReplaySessionWsentriesArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
@@ -5256,7 +5256,7 @@ export type SitemapEntry = {
   requests: RequestConnection;
 };
 
-export type SitemapEntryRequestsArgs = {
+export type SitemapEntryrequestsArgs = {
   after?: InputMaybe<Scalars["String"]["input"]>;
   before?: InputMaybe<Scalars["String"]["input"]>;
   first?: InputMaybe<Scalars["Int"]["input"]>;
@@ -5294,25 +5294,25 @@ export type SitemapEntryMetadataDomain = {
 
 export { Source };
 
-export type StartAiProviderOAuthFlowDraftInput = {
+export type StartAIProviderOAuthFlowDraftInput = {
   alias: Scalars["Alias"]["input"];
   kind: AIProviderOAuthKind;
 };
 
-export type StartAiProviderOAuthFlowError =
-  | AiUserError
+export type StartAIProviderOAuthFlowError =
+  | AIUserError
   | AliasTakenUserError
   | OtherUserError
   | UnknownIdUserError;
 
-export type StartAiProviderOAuthFlowInput =
-  | { draft: StartAiProviderOAuthFlowDraftInput; id?: never }
+export type StartAIProviderOAuthFlowInput =
+  | { draft: StartAIProviderOAuthFlowDraftInput; id?: never }
   | { draft?: never; id: Scalars["ID"]["input"] };
 
 /** Cancel the task with `cancelTask`, its outcome comes with `finishedTask`. */
-export type StartAiProviderOAuthFlowPayload = {
-  error?: Maybe<StartAiProviderOAuthFlowError>;
-  task?: Maybe<AiProviderOAuthTask>;
+export type StartAIProviderOAuthFlowPayload = {
+  error?: Maybe<StartAIProviderOAuthFlowError>;
+  task?: Maybe<AIProviderOAuthTask>;
 };
 
 export type StartAuthenticationFlowError =
@@ -5361,7 +5361,7 @@ export type StartExportRequestsTaskPayloadError =
   | PermissionDeniedUserError;
 
 export type StartExportRequestsTaskQueryInput = {
-  filter?: InputMaybe<HttpqlInput>;
+  filter?: InputMaybe<HTTPQLInput>;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
@@ -5484,11 +5484,11 @@ export type StreamOrderInput = {
 
 export { StreamProtocol };
 
-export type StreamQl = {
+export type StreamQL = {
   code: Scalars["String"]["output"];
 };
 
-export type StreamQlInput = {
+export type StreamQLInput = {
   code: Scalars["String"]["input"];
 };
 
@@ -5544,7 +5544,7 @@ export type StreamWsMessageOrderInput = {
 };
 
 export type SubscriptionRoot = {
-  createdAIProvider: CreatedAiProviderPayload;
+  createdAIProvider: CreatedAIProviderPayload;
   createdAssistantMessage: CreatedAssistantMessagePayload;
   createdAssistantMessageTask: CreatedAssistantMessageTaskPayload;
   createdAssistantSession: CreatedAssistantSessionPayload;
@@ -5555,16 +5555,16 @@ export type SubscriptionRoot = {
   createdAutomateTask: CreatedAutomateTaskPayload;
   createdBackup: CreatedBackupPayload;
   createdDataExport: CreatedDataExportPayload;
-  createdDnsRewrite: CreatedDnsRewritePayload;
-  createdDnsUpstream: CreatedDnsUpstreamPayload;
+  createdDnsRewrite: CreatedDNSRewritePayload;
+  createdDnsUpstream: CreatedDNSUpstreamPayload;
   createdEnvironment: CreatedEnvironmentPayload;
   createdFilterPreset: CreatedFilterPresetPayload;
   createdFinding: CreatedFindingPayload;
   createdInterceptEntry: CreatedInterceptEntryPayload;
   createdInterceptMessage: CreatedInterceptMessagePayload;
   createdLogLines: CreatedLogLinesPayload;
-  createdOOBInteraction: CreatedOobInteractionPayload;
-  createdOOBSession: CreatedOobSessionPayload;
+  createdOOBInteraction: CreatedOOBInteractionPayload;
+  createdOOBSession: CreatedOOBSessionPayload;
   createdPluginEvent: CreatedPluginEventPayload;
   createdPluginPackage: CreatedPluginPackagePayload;
   createdProject: CreatedProjectPayload;
@@ -5581,7 +5581,7 @@ export type SubscriptionRoot = {
   createdUpstreamProxyHttp: CreatedUpstreamProxyHttpPayload;
   createdUpstreamProxySocks: CreatedUpstreamProxySocksPayload;
   createdWorkflow: CreatedWorkflowPayload;
-  deletedAIProvider: DeletedAiProviderPayload;
+  deletedAIProvider: DeletedAIProviderPayload;
   deletedAssistantSession: DeletedAssistantSessionPayload;
   deletedAutomateEntry: DeletedAutomateEntryPayload;
   deletedAutomateSession: DeletedAutomateSessionPayload;
@@ -5590,15 +5590,15 @@ export type SubscriptionRoot = {
   deletedBrowser: DeletedBrowserPayload;
   deletedClientCertificate: DeletedClientCertificatePayload;
   deletedDataExport: DeletedDataExportPayload;
-  deletedDnsRewrite: DeletedDnsRewritePayload;
-  deletedDnsUpstream: DeletedDnsUpstreamPayload;
+  deletedDnsRewrite: DeletedDNSRewritePayload;
+  deletedDnsUpstream: DeletedDNSUpstreamPayload;
   deletedEnvironment: DeletedEnvironmentPayload;
   deletedFilterPreset: DeletedFilterPresetPayload;
   deletedFindings: DeletedFindingsPayload;
   deletedHostedFile: DeletedHostedFilePayload;
   deletedInterceptEntry: DeletedInterceptEntryPayload;
   deletedInterceptMessage: DeletedInterceptMessagePayload;
-  deletedOOBInteractions: DeletedOobInteractionsPayload;
+  deletedOOBInteractions: DeletedOOBInteractionsPayload;
   deletedPluginPackage: DeletedPluginPackagePayload;
   deletedPluginPackageData: DeletedPluginPackageDataPayload;
   deletedProject: DeletedProjectPayload;
@@ -5625,9 +5625,9 @@ export type SubscriptionRoot = {
   startedDeleteInterceptEntriesTask: StartedDeleteInterceptEntriesTaskPayload;
   startedRestoreBackupTask: StartedRestoreBackupTaskPayload;
   startedTask: StartedTaskPayload;
-  updatedAIModelCatalog: UpdatedAiModelCatalogPayload;
-  updatedAIProvider: UpdatedAiProviderPayload;
-  updatedAIProviderAuthStatus: UpdatedAiProviderAuthStatusPayload;
+  updatedAIModelCatalog: UpdatedAIModelCatalogPayload;
+  updatedAIProvider: UpdatedAIProviderPayload;
+  updatedAIProviderAuthStatus: UpdatedAIProviderAuthStatusPayload;
   updatedAssistantMessageTask: UpdatedAssistantMessageTaskPayload;
   updatedAssistantSession: UpdatedAssistantSessionPayload;
   updatedAutomateEntry: UpdatedAutomateEntryPayload;
@@ -5640,8 +5640,8 @@ export type SubscriptionRoot = {
   updatedCompressTask: UpdatedCompressTaskPayload;
   updatedDataExport: UpdatedDataExportPayload;
   updatedDeleteInterceptEntriesTask: UpdatedDeleteInterceptEntriesTaskPayload;
-  updatedDnsRewrite: UpdatedDnsRewritePayload;
-  updatedDnsUpstream: UpdatedDnsUpstreamPayload;
+  updatedDnsRewrite: UpdatedDNSRewritePayload;
+  updatedDnsUpstream: UpdatedDNSUpstreamPayload;
   updatedEnvironment: UpdatedEnvironmentPayload;
   updatedEnvironmentContext: UpdatedEnvironmentContextPayload;
   updatedFilterPreset: UpdatedFilterPresetPayload;
@@ -5679,65 +5679,65 @@ export type SubscriptionRoot = {
   viewerPortableSettingsChanged: PortableSettingsChangedPayload;
 };
 
-export type SubscriptionRootCreatedAuthenticationTokenArgs = {
+export type SubscriptionRootcreatedAuthenticationTokenArgs = {
   requestId: Scalars["ID"]["input"];
 };
 
-export type SubscriptionRootCreatedAutomateEntryRequestArgs = {
-  filter?: InputMaybe<HttpqlInput>;
+export type SubscriptionRootcreatedAutomateEntryRequestArgs = {
+  filter?: InputMaybe<HTTPQLInput>;
 };
 
-export type SubscriptionRootCreatedInterceptEntryArgs = {
-  filter?: InputMaybe<HttpqlInput>;
+export type SubscriptionRootcreatedInterceptEntryArgs = {
+  filter?: InputMaybe<HTTPQLInput>;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type SubscriptionRootCreatedLogLinesArgs = {
+export type SubscriptionRootcreatedLogLinesArgs = {
   duration: Scalars["Duration"]["input"];
 };
 
-export type SubscriptionRootCreatedRequestArgs = {
-  filter?: InputMaybe<HttpqlInput>;
+export type SubscriptionRootcreatedRequestArgs = {
+  filter?: InputMaybe<HTTPQLInput>;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type SubscriptionRootCreatedSitemapEntryArgs = {
+export type SubscriptionRootcreatedSitemapEntryArgs = {
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type SubscriptionRootCreatedStreamArgs = {
+export type SubscriptionRootcreatedStreamArgs = {
   protocol: StreamProtocol;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type SubscriptionRootCreatedStreamWsMessageArgs = {
-  filter?: InputMaybe<StreamQlInput>;
+export type SubscriptionRootcreatedStreamWsMessageArgs = {
+  filter?: InputMaybe<StreamQLInput>;
 };
 
-export type SubscriptionRootDeletedPluginPackageDataArgs = {
+export type SubscriptionRootdeletedPluginPackageDataArgs = {
   packageId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type SubscriptionRootUpdatedInterceptEntryArgs = {
-  filter?: InputMaybe<HttpqlInput>;
+export type SubscriptionRootupdatedInterceptEntryArgs = {
+  filter?: InputMaybe<HTTPQLInput>;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type SubscriptionRootUpdatedPluginPackageDataArgs = {
+export type SubscriptionRootupdatedPluginPackageDataArgs = {
   packageId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type SubscriptionRootUpdatedRequestArgs = {
-  filter?: InputMaybe<HttpqlInput>;
+export type SubscriptionRootupdatedRequestArgs = {
+  filter?: InputMaybe<HTTPQLInput>;
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type SubscriptionRootUpdatedSitemapEntryArgs = {
+export type SubscriptionRootupdatedSitemapEntryArgs = {
   scopeId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 
-export type SubscriptionRootUpdatedStreamWsMessageArgs = {
-  filter?: InputMaybe<StreamQlInput>;
+export type SubscriptionRootupdatedStreamWsMessageArgs = {
+  filter?: InputMaybe<StreamQLInput>;
 };
 
 export type TamperExportScopeInput =
@@ -5998,15 +5998,15 @@ export type TamperOperationQueryUpdateInput = {
   replacer: TamperReplacerInput;
 };
 
-export type TamperOperationSni = TamperOperationSniRaw;
+export type TamperOperationSNI = TamperOperationSNIRaw;
 
-export type TamperOperationSniInput = { raw: TamperOperationSniRawInput };
+export type TamperOperationSNIInput = { raw: TamperOperationSNIRawInput };
 
-export type TamperOperationSniRaw = {
+export type TamperOperationSNIRaw = {
   replacer: TamperReplacer;
 };
 
-export type TamperOperationSniRawInput = {
+export type TamperOperationSNIRawInput = {
   replacer: TamperReplacerInput;
 };
 
@@ -6118,7 +6118,7 @@ export type TamperSection =
   | TamperSectionRequestMethod
   | TamperSectionRequestPath
   | TamperSectionRequestQuery
-  | TamperSectionRequestSni
+  | TamperSectionRequestSNI
   | TamperSectionResponseAll
   | TamperSectionResponseBody
   | TamperSectionResponseFirstLine
@@ -6255,7 +6255,7 @@ export type TamperSectionInput =
       requestMethod?: never;
       requestPath?: never;
       requestQuery?: never;
-      requestSNI: TamperSectionRequestSniInput;
+      requestSNI: TamperSectionRequestSNIInput;
       responseAll?: never;
       responseBody?: never;
       responseFirstLine?: never;
@@ -6440,12 +6440,12 @@ export type TamperSectionRequestQueryInput = {
   operation: TamperOperationQueryInput;
 };
 
-export type TamperSectionRequestSni = {
-  operation: TamperOperationSni;
+export type TamperSectionRequestSNI = {
+  operation: TamperOperationSNI;
 };
 
-export type TamperSectionRequestSniInput = {
-  operation: TamperOperationSniInput;
+export type TamperSectionRequestSNIInput = {
+  operation: TamperOperationSNIInput;
 };
 
 export type TamperSectionResponseAll = {
@@ -6517,23 +6517,23 @@ export type TaskInProgressUserError = UserError & {
 
 export { TaskStatus };
 
-export type TestAiProviderDraftInput = {
-  auth?: InputMaybe<AiProviderAuthInput>;
-  configuration: AiProviderConfigurationInput;
+export type TestAIProviderDraftInput = {
+  auth?: InputMaybe<AIProviderAuthInput>;
+  configuration: AIProviderConfigurationInput;
 };
 
-export type TestAiProviderError =
-  | AiUserError
+export type TestAIProviderError =
+  | AIUserError
   | OtherUserError
   | UnknownIdUserError;
 
 /** A draft or a stored provider. */
-export type TestAiProviderInput =
-  | { draft: TestAiProviderDraftInput; id?: never }
+export type TestAIProviderInput =
+  | { draft: TestAIProviderDraftInput; id?: never }
   | { draft?: never; id: Scalars["ID"]["input"] };
 
-export type TestAiProviderPayload = {
-  error?: Maybe<TestAiProviderError>;
+export type TestAIProviderPayload = {
+  error?: Maybe<TestAIProviderError>;
   success?: Maybe<Scalars["Boolean"]["output"]>;
 };
 
@@ -6625,8 +6625,8 @@ export type TestWorkflowPassivePayload = {
   runState?: Maybe<Scalars["JsonObject"]["output"]>;
 };
 
-export type ToggleDnsRewritePayload = {
-  rewrite: DnsRewrite;
+export type ToggleDNSRewritePayload = {
+  rewrite: DNSRewrite;
 };
 
 export type TogglePluginError =
@@ -6702,43 +6702,43 @@ export type UnsupportedPlatformUserError = UserError & {
   code: Scalars["String"]["output"];
 };
 
-export type UpdateAiModelError =
-  | AiUserError
+export type UpdateAIModelError =
+  | AIUserError
   | OtherUserError
   | UnknownIdUserError;
 
 /** Omitted fields keep their value, null clears `reasoningEfforts` and `limits`. */
-export type UpdateAiModelInput = {
-  capabilities?: InputMaybe<AiModelCapabilitiesInput>;
+export type UpdateAIModelInput = {
+  capabilities?: InputMaybe<AIModelCapabilitiesInput>;
   displayName?: InputMaybe<Scalars["String"]["input"]>;
-  limits?: InputMaybe<AiModelLimitsInput>;
+  limits?: InputMaybe<AIModelLimitsInput>;
   reasoningEfforts?: InputMaybe<Array<AIReasoningEffort>>;
 };
 
-export type UpdateAiModelPayload = {
-  error?: Maybe<UpdateAiModelError>;
-  model?: Maybe<AiModel>;
+export type UpdateAIModelPayload = {
+  error?: Maybe<UpdateAIModelError>;
+  model?: Maybe<AIModel>;
 };
 
-export type UpdateAiProviderError =
-  | AiUserError
+export type UpdateAIProviderError =
+  | AIUserError
   | AliasTakenUserError
   | CloudUserError
   | OtherUserError
   | PermissionDeniedUserError
   | UnknownIdUserError;
 
-export type UpdateAiProviderInput = {
+export type UpdateAIProviderInput = {
   alias: Scalars["Alias"]["input"];
   /** Omitted to keep the stored credentials. */
-  auth?: InputMaybe<AiProviderAuthInput>;
+  auth?: InputMaybe<AIProviderAuthInput>;
   /** Omitted to keep the current configuration. */
-  configuration?: InputMaybe<AiProviderConfigurationInput>;
+  configuration?: InputMaybe<AIProviderConfigurationInput>;
 };
 
-export type UpdateAiProviderPayload = {
-  error?: Maybe<UpdateAiProviderError>;
-  provider?: Maybe<AiProvider>;
+export type UpdateAIProviderPayload = {
+  error?: Maybe<UpdateAIProviderError>;
+  provider?: Maybe<AIProvider>;
 };
 
 export type UpdateAutomateSessionError =
@@ -6779,26 +6779,26 @@ export type UpdateClientCertificatePayload = {
   error?: Maybe<ClientCertificateError>;
 };
 
-export type UpdateDnsRewriteError = OtherUserError | UnknownIdUserError;
+export type UpdateDNSRewriteError = OtherUserError | UnknownIdUserError;
 
-export type UpdateDnsRewriteInput = {
+export type UpdateDNSRewriteInput = {
   allowlist: Array<Scalars["String"]["input"]>;
   denylist: Array<Scalars["String"]["input"]>;
-  resolution: DnsResolverInput;
+  resolution: DNSResolverInput;
 };
 
-export type UpdateDnsRewritePayload = {
-  error?: Maybe<UpdateDnsRewriteError>;
-  rewrite?: Maybe<DnsRewrite>;
+export type UpdateDNSRewritePayload = {
+  error?: Maybe<UpdateDNSRewriteError>;
+  rewrite?: Maybe<DNSRewrite>;
 };
 
-export type UpdateDnsUpstreamInput = {
+export type UpdateDNSUpstreamInput = {
   ip: Scalars["String"]["input"];
   name: Scalars["String"]["input"];
 };
 
-export type UpdateDnsUpstreamPayload = {
-  upstream: DnsUpstream;
+export type UpdateDNSUpstreamPayload = {
+  upstream: DNSUpstream;
 };
 
 export type UpdateEnvironmentError =
@@ -6953,7 +6953,7 @@ export type UpdateStreamWsMessagePayload = {
 };
 
 export type UpdateTamperRuleError =
-  | InvalidHttpqlUserError
+  | InvalidHTTPQLUserError
   | InvalidRegexUserError
   | OtherUserError
   | UnknownIdUserError;
@@ -7030,17 +7030,17 @@ export type UpdateWorkflowPayload = {
   workflow?: Maybe<Workflow>;
 };
 
-export type UpdatedAiModelCatalogPayload = {
+export type UpdatedAIModelCatalogPayload = {
   providerId: Scalars["ID"]["output"];
 };
 
-export type UpdatedAiProviderAuthStatusPayload = {
+export type UpdatedAIProviderAuthStatusPayload = {
   providerId: Scalars["ID"]["output"];
   status: AIProviderAuthStatus;
 };
 
-export type UpdatedAiProviderPayload = {
-  provider: AiProvider;
+export type UpdatedAIProviderPayload = {
+  provider: AIProvider;
 };
 
 export type UpdatedAssistantMessageTaskPayload = {
@@ -7087,12 +7087,12 @@ export type UpdatedCompressTaskPayload = {
   task: CompressTask;
 };
 
-export type UpdatedDnsRewritePayload = {
-  rewrite: DnsRewrite;
+export type UpdatedDNSRewritePayload = {
+  rewrite: DNSRewrite;
 };
 
-export type UpdatedDnsUpstreamPayload = {
-  upstream: DnsUpstream;
+export type UpdatedDNSUpstreamPayload = {
+  upstream: DNSUpstream;
 };
 
 export type UpdatedDataExportPayload = {
@@ -7123,7 +7123,7 @@ export type UpdatedFindingPayload = {
   snapshot: Scalars["Snapshot"]["output"];
 };
 
-export type UpdatedFindingPayloadFindingEdgeArgs = {
+export type UpdatedFindingPayloadfindingEdgeArgs = {
   order?: InputMaybe<FindingOrderInput>;
 };
 
@@ -7144,7 +7144,7 @@ export type UpdatedInterceptEntry = {
   snapshot: Scalars["Snapshot"]["output"];
 };
 
-export type UpdatedInterceptEntryInterceptEntryEdgeArgs = {
+export type UpdatedInterceptEntryinterceptEntryEdgeArgs = {
   order?: InputMaybe<InterceptEntryOrderInput>;
 };
 
@@ -7205,7 +7205,7 @@ export type UpdatedRequest = {
   snapshot: Scalars["Snapshot"]["output"];
 };
 
-export type UpdatedRequestRequestEdgeArgs = {
+export type UpdatedRequestrequestEdgeArgs = {
   order?: InputMaybe<RequestResponseOrderInput>;
 };
 
@@ -7229,7 +7229,7 @@ export type UpdatedSitemapEntryPayload = {
   snapshot: Scalars["Snapshot"]["output"];
 };
 
-export type UpdatedSitemapEntryPayloadRequestEdgeArgs = {
+export type UpdatedSitemapEntryPayloadrequestEdgeArgs = {
   order?: InputMaybe<RequestResponseOrderInput>;
 };
 
@@ -7243,7 +7243,7 @@ export type UpdatedStreamWsMessage = {
   snapshot: Scalars["Snapshot"]["output"];
 };
 
-export type UpdatedStreamWsMessageMessageEdgeArgs = {
+export type UpdatedStreamWsMessagemessageEdgeArgs = {
   order?: InputMaybe<StreamWsMessageOrderInput>;
 };
 
@@ -7386,7 +7386,7 @@ export type UserSubscriptionPlan = {
 
 export { WSErrorReason };
 
-export type WsUserError = UserError & {
+export type WSUserError = UserError & {
   code: Scalars["String"]["output"];
   message: Scalars["String"]["output"];
   reason: WSErrorReason;
