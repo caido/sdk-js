@@ -4,7 +4,7 @@ A JSDoc comment on a public SDK symbol tells a consumer what to pass and what co
 
 ## Rules for contributors and agents
 
-1. **Record availability as `Added in: Caido vX.Y.Z`.** One line, the way Node documents its own API, and only when the symbol needs a newer Caido than the oldest supported release. Not a sentence about which releases renamed what.
+1. **Record availability as `Added in: Caido vX.Y.Z`.** One line, the way Node documents its own API. Add it when the symbol needs a newer Caido than the oldest supported release, and keep it after that release is dropped. Not a sentence about which releases renamed what.
 2. **No release history in JSDoc.** "Supported only on 0.58.x because the types were renamed in 0.59.0" is maintainer context. The user needs "Added in: Caido v0.58.0", and the SDK handles the rest.
 3. **Document the parameters and the result.** `@param` for each option that is not obvious, `@returns` for what comes back, `@example` where a call is worth seeing.
 4. **Document per-option behavior on the option type's field,** not in the method's JSDoc, so it shows up wherever that type is used.
