@@ -1,9 +1,9 @@
 import type * as Types from "./types.js";
 
 import type { TypedDocumentNode as DocumentNode } from "@graphql-typed-document-node/core";
-export type HttpqlQueryFullFragment = { __typename: "HTTPQL"; code: string };
+export type HTTPQLQueryFullFragment = { __typename: "HTTPQL"; code: string };
 
-export type StreamQlQueryFullFragment = {
+export type StreamQLQueryFullFragment = {
   __typename: "StreamQL";
   code: string;
 };
@@ -119,7 +119,7 @@ export type DeleteFilterPresetMutation = {
   deleteFilterPreset: { deletedId?: string | undefined | null };
 };
 
-export const HttpqlQueryFullFragmentDoc = {
+export const HTTPQLQueryFullFragmentDoc = {
   kind: "Document",
   definitions: [
     {
@@ -138,8 +138,8 @@ export const HttpqlQueryFullFragmentDoc = {
       },
     },
   ],
-} as unknown as DocumentNode<HttpqlQueryFullFragment, unknown>;
-export const StreamQlQueryFullFragmentDoc = {
+} as unknown as DocumentNode<HTTPQLQueryFullFragment, unknown>;
+export const StreamQLQueryFullFragmentDoc = {
   kind: "Document",
   definitions: [
     {
@@ -158,7 +158,7 @@ export const StreamQlQueryFullFragmentDoc = {
       },
     },
   ],
-} as unknown as DocumentNode<StreamQlQueryFullFragment, unknown>;
+} as unknown as DocumentNode<StreamQLQueryFullFragment, unknown>;
 export const FilterPresetFullFragmentDoc = {
   kind: "Document",
   definitions: [

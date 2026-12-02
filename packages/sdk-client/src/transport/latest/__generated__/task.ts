@@ -1,7 +1,7 @@
 import type * as Types from "./types.js";
 
 import type { TypedDocumentNode as DocumentNode } from "@graphql-typed-document-node/core";
-export type TaskMeta_AiProviderOAuthTask_Fragment = {
+export type TaskMeta_AIProviderOAuthTask_Fragment = {
   __typename: "AIProviderOAuthTask";
   id: string;
   createdAt: string;
@@ -38,7 +38,7 @@ export type TaskMeta_WorkflowTask_Fragment = {
 };
 
 export type TaskMetaFragment =
-  | TaskMeta_AiProviderOAuthTask_Fragment
+  | TaskMeta_AIProviderOAuthTask_Fragment
   | TaskMeta_CompressTask_Fragment
   | TaskMeta_DataExportTask_Fragment
   | TaskMeta_DeleteStreamWsMessageTask_Fragment
@@ -353,7 +353,7 @@ export const CancelTaskDocument = {
     {
       kind: "OperationDefinition",
       operation: "mutation",
-      name: { kind: "Name", value: "cancelTask" },
+      name: { kind: "Name", value: "CancelTask" },
       variableDefinitions: [
         {
           kind: "VariableDefinition",

@@ -13,7 +13,7 @@ export type DnsRewriteFullFragment = {
 };
 
 export type CreateDnsRewriteMutationVariables = Types.Exact<{
-  input: Types.CreateDnsRewriteInput;
+  input: Types.CreateDNSRewriteInput;
 }>;
 
 export type CreateDnsRewriteMutation = {

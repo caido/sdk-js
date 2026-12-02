@@ -1,7 +1,7 @@
 import type * as Types from "./types.js";
 
 import type { TypedDocumentNode as DocumentNode } from "@graphql-typed-document-node/core";
-export type UserErrorFull_AiUserError_Fragment = {
+export type UserErrorFull_AIUserError_Fragment = {
   __typename: "AIUserError";
   code: string;
 };
@@ -56,7 +56,7 @@ export type UserErrorFull_InvalidGlobTermsUserError_Fragment = {
   code: string;
 };
 
-export type UserErrorFull_InvalidHttpqlUserError_Fragment = {
+export type UserErrorFull_InvalidHTTPQLUserError_Fragment = {
   __typename: "InvalidHTTPQLUserError";
   code: string;
 };
@@ -71,7 +71,7 @@ export type UserErrorFull_InvalidRegexUserError_Fragment = {
   code: string;
 };
 
-export type UserErrorFull_InvalidStreamQlUserError_Fragment = {
+export type UserErrorFull_InvalidStreamQLUserError_Fragment = {
   __typename: "InvalidStreamQLUserError";
   code: string;
 };
@@ -86,7 +86,7 @@ export type UserErrorFull_NewerVersionUserError_Fragment = {
   code: string;
 };
 
-export type UserErrorFull_OobUserError_Fragment = {
+export type UserErrorFull_OOBUserError_Fragment = {
   __typename: "OOBUserError";
   code: string;
 };
@@ -146,7 +146,7 @@ export type UserErrorFull_UnsupportedPlatformUserError_Fragment = {
   code: string;
 };
 
-export type UserErrorFull_WsUserError_Fragment = {
+export type UserErrorFull_WSUserError_Fragment = {
   __typename: "WSUserError";
   code: string;
 };
@@ -157,7 +157,7 @@ export type UserErrorFull_WorkflowUserError_Fragment = {
 };
 
 export type UserErrorFullFragment =
-  | UserErrorFull_AiUserError_Fragment
+  | UserErrorFull_AIUserError_Fragment
   | UserErrorFull_AliasTakenUserError_Fragment
   | UserErrorFull_AssistantUserError_Fragment
   | UserErrorFull_AuthenticationUserError_Fragment
@@ -168,13 +168,13 @@ export type UserErrorFullFragment =
   | UserErrorFull_CloudUserError_Fragment
   | UserErrorFull_InternalUserError_Fragment
   | UserErrorFull_InvalidGlobTermsUserError_Fragment
-  | UserErrorFull_InvalidHttpqlUserError_Fragment
+  | UserErrorFull_InvalidHTTPQLUserError_Fragment
   | UserErrorFull_InvalidRangeUserError_Fragment
   | UserErrorFull_InvalidRegexUserError_Fragment
-  | UserErrorFull_InvalidStreamQlUserError_Fragment
+  | UserErrorFull_InvalidStreamQLUserError_Fragment
   | UserErrorFull_NameTakenUserError_Fragment
   | UserErrorFull_NewerVersionUserError_Fragment
-  | UserErrorFull_OobUserError_Fragment
+  | UserErrorFull_OOBUserError_Fragment
   | UserErrorFull_OtherUserError_Fragment
   | UserErrorFull_PermissionDeniedUserError_Fragment
   | UserErrorFull_PluginUserError_Fragment
@@ -186,7 +186,7 @@ export type UserErrorFullFragment =
   | UserErrorFull_TaskInProgressUserError_Fragment
   | UserErrorFull_UnknownIdUserError_Fragment
   | UserErrorFull_UnsupportedPlatformUserError_Fragment
-  | UserErrorFull_WsUserError_Fragment
+  | UserErrorFull_WSUserError_Fragment
   | UserErrorFull_WorkflowUserError_Fragment;
 
 export type CloudUserErrorFullFragment = {
