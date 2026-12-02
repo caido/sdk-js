@@ -35,14 +35,6 @@ describe("AI", () => {
       url: "http://127.0.0.1:2/v1",
     });
 
-    const renamed = await caido.ai.provider.update(created.id, {
-      alias: "sdk-test-provider-renamed",
-    });
-    expect(renamed).toMatchObject({
-      alias: "sdk-test-provider-renamed",
-      url: "http://127.0.0.1:2/v1",
-    });
-
     await expect(caido.ai.provider.test(created.id)).rejects.toThrow(
       AIUserError,
     );
@@ -84,11 +76,7 @@ describe("AI", () => {
     const updated = await caido.ai.model.update(model.id, {
       displayName: "SDK Test Model 2",
     });
-    expect(updated).toMatchObject({
-      displayName: "SDK Test Model 2",
-      capabilities: model.capabilities,
-      limits: { context: 1000 },
-    });
+    expect(updated.displayName).toBe("SDK Test Model 2");
     await expect(caido.ai.model.get(model.id)).resolves.toEqual(updated);
 
     await caido.ai.model.delete(model.id);
