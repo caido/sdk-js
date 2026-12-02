@@ -81,28 +81,59 @@ export type AIProvider = {
 };
 
 /**
- * AWS credentials for a Bedrock provider.
+ * How an AI provider authenticates.
+ * @category AI
+ */
+export const AIProviderAuthKind = {
+  ApiKey: "API_KEY",
+  Aws: "AWS",
+  AwsProfile: "AWS_PROFILE",
+} as const;
+
+export type AIProviderAuthKind =
+  (typeof AIProviderAuthKind)[keyof typeof AIProviderAuthKind];
+
+/**
+ * API key of an AI provider.
+ * @category AI
+ */
+export type AIProviderAPIKeyAuth = {
+  kind: typeof AIProviderAuthKind.ApiKey;
+  apiKey: string;
+};
+
+/**
+ * AWS credentials and region of a Bedrock provider.
  * @category AI
  */
 export type AIProviderAWSAuth =
   | {
-      kind: "aws";
+      kind: typeof AIProviderAuthKind.Aws;
+      region: string;
       accessKeyId: string;
       secretAccessKey: string;
       sessionToken?: string;
     }
   | {
-      kind: "awsProfile";
+      kind: typeof AIProviderAuthKind.AwsProfile;
+      region: string;
       /** Name of a profile in the AWS config of the machine running Caido */
       profile: string;
     };
+
+/**
+ * Credentials of an AI provider. Bedrock providers take AWS auth, every
+ * other provider takes an API key.
+ * @category AI
+ */
+export type AIProviderAuth = AIProviderAPIKeyAuth | AIProviderAWSAuth;
 
 /**
  * @category AI
  */
 export type AnthropicProviderDraft = {
   kind: typeof AIProviderKind.Anthropic;
-  apiKey: string;
+  auth: AIProviderAPIKeyAuth;
   url?: string;
 };
 
@@ -111,7 +142,6 @@ export type AnthropicProviderDraft = {
  */
 export type BedrockProviderDraft = {
   kind: typeof AIProviderKind.Bedrock;
-  region: string;
   auth: AIProviderAWSAuth;
   url?: string;
 };
@@ -127,7 +157,7 @@ export type CustomProviderDraft = {
     typeof AIProviderAPI.Bedrock | typeof AIProviderAPI.ChatGPTResponse
   >;
   url: string;
-  apiKey?: string;
+  auth?: AIProviderAPIKeyAuth;
 };
 
 /**
@@ -135,7 +165,7 @@ export type CustomProviderDraft = {
  */
 export type GeminiProviderDraft = {
   kind: typeof AIProviderKind.Gemini;
-  apiKey: string;
+  auth: AIProviderAPIKeyAuth;
   url?: string;
 };
 
@@ -147,7 +177,7 @@ export type OpenAIProviderDraft = {
   api:
     | typeof AIProviderAPI.OpenAICompletion
     | typeof AIProviderAPI.OpenAIResponse;
-  apiKey: string;
+  auth: AIProviderAPIKeyAuth;
   url?: string;
 };
 
@@ -156,7 +186,7 @@ export type OpenAIProviderDraft = {
  */
 export type OpenRouterProviderDraft = {
   kind: typeof AIProviderKind.OpenRouter;
-  apiKey: string;
+  auth: AIProviderAPIKeyAuth;
   url?: string;
 };
 
@@ -166,7 +196,7 @@ export type OpenRouterProviderDraft = {
 export type XaiProviderDraft = {
   kind: typeof AIProviderKind.Xai;
   api: typeof AIProviderAPI.XaiCompletion | typeof AIProviderAPI.XaiResponse;
-  apiKey: string;
+  auth: AIProviderAPIKeyAuth;
   url?: string;
 };
 
@@ -200,15 +230,11 @@ export type CreateAIProviderOptions = AIProviderDraft & {
 export type UpdateAIProviderOptions = {
   /** Unique name made of `a-z`, `0-9`, `-` and `_` */
   alias?: string;
-  /** Not used by Bedrock providers, which take `auth` */
-  apiKey?: string;
-  /** Only used by Bedrock providers */
-  auth?: AIProviderAWSAuth;
+  /** Bedrock providers take AWS auth, which also sets their region */
+  auth?: AIProviderAuth;
   /** Only used by OpenAI, xAI and custom providers */
   api?: AIProviderAPI;
   url?: string;
-  /** Only used by Bedrock providers */
-  region?: string;
 };
 
 /**
