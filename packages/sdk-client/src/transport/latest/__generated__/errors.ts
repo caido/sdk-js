@@ -285,6 +285,13 @@ export type WorkflowUserErrorFullFragment = {
   code: string;
 };
 
+export type AIUserErrorFullFragment = {
+  __typename: "AIUserError";
+  message: string;
+  reason: Types.AIErrorReason;
+  code: string;
+};
+
 export const UserErrorFullFragmentDoc = {
   kind: "Document",
   definitions: [
@@ -933,3 +940,42 @@ export const WorkflowUserErrorFullFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<WorkflowUserErrorFullFragment, unknown>;
+export const AIUserErrorFullFragmentDoc = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "AIUserErrorFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "AIUserError" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "FragmentSpread",
+            name: { kind: "Name", value: "UserErrorFull" },
+          },
+          { kind: "Field", name: { kind: "Name", value: "message" } },
+          { kind: "Field", name: { kind: "Name", value: "reason" } },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "UserErrorFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "UserError" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "code" } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<AIUserErrorFullFragment, unknown>;

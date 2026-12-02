@@ -1,0 +1,199 @@
+fragment AIProviderFull on AIProvider {
+  id
+  alias
+  kind
+  api
+  url
+  region
+  authStatus
+  createdAt
+  updatedAt
+}
+
+fragment AIModelFull on AIModel {
+  id
+  providerId
+  name
+  displayName
+  source
+  capabilities {
+    compaction
+    reasoning
+    structuredOutput
+    temperature
+    toolCalling
+  }
+  limits {
+    context
+    output
+  }
+  reasoningEfforts
+}
+
+query AIProviders {
+  aiProviders {
+    ...AIProviderFull
+  }
+}
+
+query AIProviderModels {
+  aiProviderModels {
+    models {
+      ...AIModelFull
+    }
+  }
+}
+
+query AIProviderModelsById($providerId: ID!) {
+  aiProviderModelsById(providerId: $providerId) {
+    models {
+      ...AIModelFull
+    }
+  }
+}
+
+mutation CreateAIProvider($input: CreateAIProviderInput!) {
+  createAIProvider(input: $input) {
+    provider {
+      ...AIProviderFull
+    }
+    error {
+      __typename
+      ... on AliasTakenUserError {
+        ...AliasTakenUserErrorFull
+      }
+      ... on AIUserError {
+        ...AIUserErrorFull
+      }
+      ... on PermissionDeniedUserError {
+        ...PermissionDeniedUserErrorFull
+      }
+      ... on CloudUserError {
+        ...CloudUserErrorFull
+      }
+      ... on OtherUserError {
+        ...OtherUserErrorFull
+      }
+    }
+  }
+}
+
+mutation UpdateAIProvider($id: ID!, $input: UpdateAIProviderInput!) {
+  updateAIProvider(id: $id, input: $input) {
+    provider {
+      ...AIProviderFull
+    }
+    error {
+      __typename
+      ... on UnknownIdUserError {
+        ...UnknownIdUserErrorFull
+      }
+      ... on AliasTakenUserError {
+        ...AliasTakenUserErrorFull
+      }
+      ... on AIUserError {
+        ...AIUserErrorFull
+      }
+      ... on PermissionDeniedUserError {
+        ...PermissionDeniedUserErrorFull
+      }
+      ... on CloudUserError {
+        ...CloudUserErrorFull
+      }
+      ... on OtherUserError {
+        ...OtherUserErrorFull
+      }
+    }
+  }
+}
+
+mutation DeleteAIProvider($id: ID!) {
+  deleteAIProvider(id: $id) {
+    deletedId
+    error {
+      __typename
+      ... on UnknownIdUserError {
+        ...UnknownIdUserErrorFull
+      }
+      ... on OtherUserError {
+        ...OtherUserErrorFull
+      }
+    }
+  }
+}
+
+mutation TestAIProvider($input: TestAIProviderInput!) {
+  testAIProvider(input: $input) {
+    success
+    error {
+      __typename
+      ... on UnknownIdUserError {
+        ...UnknownIdUserErrorFull
+      }
+      ... on AIUserError {
+        ...AIUserErrorFull
+      }
+      ... on OtherUserError {
+        ...OtherUserErrorFull
+      }
+    }
+  }
+}
+
+mutation CreateAIModel($input: CreateAIModelInput!) {
+  createAIModel(input: $input) {
+    model {
+      ...AIModelFull
+    }
+    error {
+      __typename
+      ... on UnknownIdUserError {
+        ...UnknownIdUserErrorFull
+      }
+      ... on NameTakenUserError {
+        ...NameTakenUserErrorFull
+      }
+      ... on AIUserError {
+        ...AIUserErrorFull
+      }
+      ... on OtherUserError {
+        ...OtherUserErrorFull
+      }
+    }
+  }
+}
+
+mutation UpdateAIModel($id: ID!, $input: UpdateAIModelInput!) {
+  updateAIModel(id: $id, input: $input) {
+    model {
+      ...AIModelFull
+    }
+    error {
+      __typename
+      ... on UnknownIdUserError {
+        ...UnknownIdUserErrorFull
+      }
+      ... on AIUserError {
+        ...AIUserErrorFull
+      }
+      ... on OtherUserError {
+        ...OtherUserErrorFull
+      }
+    }
+  }
+}
+
+mutation DeleteAIModel($id: ID!) {
+  deleteAIModel(id: $id) {
+    deletedId
+    error {
+      __typename
+      ... on UnknownIdUserError {
+        ...UnknownIdUserErrorFull
+      }
+      ... on OtherUserError {
+        ...OtherUserErrorFull
+      }
+    }
+  }
+}

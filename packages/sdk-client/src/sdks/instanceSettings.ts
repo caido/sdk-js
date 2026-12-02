@@ -16,7 +16,7 @@ import type {
 } from "@/types/index.js";
 
 const AI_SETTINGS_REMOVED =
-  "AI settings were removed from instance settings in Caido 0.59.0";
+  "AI settings were removed from instance settings in Caido 0.59.0, use client.ai.provider instead";
 
 /**
  * SDK for instance settings.
@@ -56,7 +56,7 @@ export class InstanceSettingsSDK {
   }
 
   /**
-   * @deprecated Removed in Caido 0.59.0, always throws.
+   * @deprecated Removed in Caido 0.59.0, always throws. Use `client.ai.provider` instead.
    */
   async setAI(_input: SetAISettingsInput): Promise<InstanceSettings> {
     throw new Error(AI_SETTINGS_REMOVED);

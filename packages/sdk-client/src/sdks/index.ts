@@ -1,3 +1,4 @@
+export { AISDK, AIModelSDK, AIProviderSDK } from "@/sdks/ai.js";
 export { CertificateSDK } from "@/sdks/certificate.js";
 export { EnvironmentSDK, EnvironmentInstance } from "@/sdks/environment.js";
 export { FilterSDK } from "@/sdks/filter.js";
