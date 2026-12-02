@@ -558,6 +558,28 @@ export type ReplaySessionWsMetaFragment = {
   };
 };
 
+export type PipelineStrategyFull_PipelineStrategyLastByteSynchronization_Fragment =
+  {
+    __typename: "PipelineStrategyLastByteSynchronization";
+    failureBehavior: Types.FailureBehavior;
+  };
+
+export type PipelineStrategyFull_PipelineStrategySequential_Fragment = {
+  __typename: "PipelineStrategySequential";
+  abortOnFailure: boolean;
+};
+
+export type PipelineStrategyFull_PipelineStrategySinglePacketAttack_Fragment = {
+  __typename: "PipelineStrategySinglePacketAttack";
+  convertToHttp2: boolean;
+  failureBehavior: Types.FailureBehavior;
+};
+
+export type PipelineStrategyFullFragment =
+  | PipelineStrategyFull_PipelineStrategyLastByteSynchronization_Fragment
+  | PipelineStrategyFull_PipelineStrategySequential_Fragment
+  | PipelineStrategyFull_PipelineStrategySinglePacketAttack_Fragment;
+
 export type ReplaySessionPipelineMetaFragment = {
   __typename: "ReplaySessionHttpPipeline";
   id: string;
@@ -567,6 +589,27 @@ export type ReplaySessionPipelineMetaFragment = {
     | { id: string }
     | { id: string }
     | { id: string }
+    | undefined
+    | null;
+  settings?:
+    | {
+        stripHttp2ConnectionHeaders: boolean;
+        updateContentLength: boolean;
+        strategy:
+          | {
+              __typename: "PipelineStrategyLastByteSynchronization";
+              failureBehavior: Types.FailureBehavior;
+            }
+          | {
+              __typename: "PipelineStrategySequential";
+              abortOnFailure: boolean;
+            }
+          | {
+              __typename: "PipelineStrategySinglePacketAttack";
+              convertToHttp2: boolean;
+              failureBehavior: Types.FailureBehavior;
+            };
+      }
     | undefined
     | null;
   entries: {
@@ -607,6 +650,27 @@ export type ReplaySessionMeta_ReplaySessionHttpPipeline_Fragment = {
     | { id: string }
     | { id: string }
     | { id: string }
+    | undefined
+    | null;
+  settings?:
+    | {
+        stripHttp2ConnectionHeaders: boolean;
+        updateContentLength: boolean;
+        strategy:
+          | {
+              __typename: "PipelineStrategyLastByteSynchronization";
+              failureBehavior: Types.FailureBehavior;
+            }
+          | {
+              __typename: "PipelineStrategySequential";
+              abortOnFailure: boolean;
+            }
+          | {
+              __typename: "PipelineStrategySinglePacketAttack";
+              convertToHttp2: boolean;
+              failureBehavior: Types.FailureBehavior;
+            };
+      }
     | undefined
     | null;
   entries: {
@@ -903,6 +967,27 @@ export type ReplaySessionsQuery = {
               | { id: string }
               | { id: string }
               | { id: string }
+              | undefined
+              | null;
+            settings?:
+              | {
+                  stripHttp2ConnectionHeaders: boolean;
+                  updateContentLength: boolean;
+                  strategy:
+                    | {
+                        __typename: "PipelineStrategyLastByteSynchronization";
+                        failureBehavior: Types.FailureBehavior;
+                      }
+                    | {
+                        __typename: "PipelineStrategySequential";
+                        abortOnFailure: boolean;
+                      }
+                    | {
+                        __typename: "PipelineStrategySinglePacketAttack";
+                        convertToHttp2: boolean;
+                        failureBehavior: Types.FailureBehavior;
+                      };
+                }
               | undefined
               | null;
             entries: {
@@ -1829,6 +1914,27 @@ export type ReplaySessionQuery = {
           | { id: string }
           | undefined
           | null;
+        settings?:
+          | {
+              stripHttp2ConnectionHeaders: boolean;
+              updateContentLength: boolean;
+              strategy:
+                | {
+                    __typename: "PipelineStrategyLastByteSynchronization";
+                    failureBehavior: Types.FailureBehavior;
+                  }
+                | {
+                    __typename: "PipelineStrategySequential";
+                    abortOnFailure: boolean;
+                  }
+                | {
+                    __typename: "PipelineStrategySinglePacketAttack";
+                    convertToHttp2: boolean;
+                    failureBehavior: Types.FailureBehavior;
+                  };
+            }
+          | undefined
+          | null;
         entries: {
           edges: Array<{
             node: { id: string } | { id: string } | { id: string };
@@ -1932,6 +2038,27 @@ export type CreateReplaySessionMutation = {
             | { id: string }
             | undefined
             | null;
+          settings?:
+            | {
+                stripHttp2ConnectionHeaders: boolean;
+                updateContentLength: boolean;
+                strategy:
+                  | {
+                      __typename: "PipelineStrategyLastByteSynchronization";
+                      failureBehavior: Types.FailureBehavior;
+                    }
+                  | {
+                      __typename: "PipelineStrategySequential";
+                      abortOnFailure: boolean;
+                    }
+                  | {
+                      __typename: "PipelineStrategySinglePacketAttack";
+                      convertToHttp2: boolean;
+                      failureBehavior: Types.FailureBehavior;
+                    };
+              }
+            | undefined
+            | null;
           entries: {
             edges: Array<{
               node: { id: string } | { id: string } | { id: string };
@@ -1957,6 +2084,81 @@ export type CreateReplaySessionMutation = {
         }
       | undefined
       | null;
+  };
+};
+
+export type CreateReplayPipelineSessionMutationVariables = Types.Exact<{
+  input: Types.CreateReplayPipelineSessionInput;
+}>;
+
+export type CreateReplayPipelineSessionMutation = {
+  createReplayPipelineHttpSession: {
+    error?:
+      | {
+          __typename: "CloudUserError";
+          code: string;
+          cloudReason: Types.CloudErrorReason;
+        }
+      | { __typename: "OtherUserError"; code: string }
+      | {
+          __typename: "PermissionDeniedUserError";
+          code: string;
+          permissionReason: Types.PermissionDeniedErrorReason;
+        }
+      | undefined
+      | null;
+    session?:
+      | {
+          __typename: "ReplaySessionHttpPipeline";
+          id: string;
+          name: string;
+          collection: { id: string };
+          activeEntry?:
+            | { id: string }
+            | { id: string }
+            | { id: string }
+            | undefined
+            | null;
+          settings?:
+            | {
+                stripHttp2ConnectionHeaders: boolean;
+                updateContentLength: boolean;
+                strategy:
+                  | {
+                      __typename: "PipelineStrategyLastByteSynchronization";
+                      failureBehavior: Types.FailureBehavior;
+                    }
+                  | {
+                      __typename: "PipelineStrategySequential";
+                      abortOnFailure: boolean;
+                    }
+                  | {
+                      __typename: "PipelineStrategySinglePacketAttack";
+                      convertToHttp2: boolean;
+                      failureBehavior: Types.FailureBehavior;
+                    };
+              }
+            | undefined
+            | null;
+          entries: {
+            edges: Array<{
+              node: { id: string } | { id: string } | { id: string };
+            }>;
+          };
+        }
+      | undefined
+      | null;
+  };
+};
+
+export type UpdateReplayPipelineDraftRequestsMutationVariables = Types.Exact<{
+  id: Types.Scalars["ID"]["input"];
+  input: Types.UpdateReplayEntryHttpPipelineDraftHttpEntriesInput;
+}>;
+
+export type UpdateReplayPipelineDraftRequestsMutation = {
+  updateReplayEntryHttpPipelineDraftHttpEntries: {
+    entry?: { id: string } | { id: string } | { id: string } | undefined | null;
   };
 };
 
@@ -2030,6 +2232,27 @@ export type MoveReplaySessionMutation = {
             | { id: string }
             | undefined
             | null;
+          settings?:
+            | {
+                stripHttp2ConnectionHeaders: boolean;
+                updateContentLength: boolean;
+                strategy:
+                  | {
+                      __typename: "PipelineStrategyLastByteSynchronization";
+                      failureBehavior: Types.FailureBehavior;
+                    }
+                  | {
+                      __typename: "PipelineStrategySequential";
+                      abortOnFailure: boolean;
+                    }
+                  | {
+                      __typename: "PipelineStrategySinglePacketAttack";
+                      convertToHttp2: boolean;
+                      failureBehavior: Types.FailureBehavior;
+                    };
+              }
+            | undefined
+            | null;
           entries: {
             edges: Array<{
               node: { id: string } | { id: string } | { id: string };
@@ -2100,6 +2323,27 @@ export type RenameReplaySessionMutation = {
             | { id: string }
             | { id: string }
             | { id: string }
+            | undefined
+            | null;
+          settings?:
+            | {
+                stripHttp2ConnectionHeaders: boolean;
+                updateContentLength: boolean;
+                strategy:
+                  | {
+                      __typename: "PipelineStrategyLastByteSynchronization";
+                      failureBehavior: Types.FailureBehavior;
+                    }
+                  | {
+                      __typename: "PipelineStrategySequential";
+                      abortOnFailure: boolean;
+                    }
+                  | {
+                      __typename: "PipelineStrategySinglePacketAttack";
+                      convertToHttp2: boolean;
+                      failureBehavior: Types.FailureBehavior;
+                    };
+              }
             | undefined
             | null;
           entries: {
@@ -2183,6 +2427,27 @@ export type SetActiveReplaySessionEntryMutation = {
             | { id: string }
             | { id: string }
             | { id: string }
+            | undefined
+            | null;
+          settings?:
+            | {
+                stripHttp2ConnectionHeaders: boolean;
+                updateContentLength: boolean;
+                strategy:
+                  | {
+                      __typename: "PipelineStrategyLastByteSynchronization";
+                      failureBehavior: Types.FailureBehavior;
+                    }
+                  | {
+                      __typename: "PipelineStrategySequential";
+                      abortOnFailure: boolean;
+                    }
+                  | {
+                      __typename: "PipelineStrategySinglePacketAttack";
+                      convertToHttp2: boolean;
+                      failureBehavior: Types.FailureBehavior;
+                    };
+              }
             | undefined
             | null;
           entries: {
@@ -2280,6 +2545,142 @@ export type StartReplayTaskMutation = {
           createdAt: string;
           replayEntry: { id: string } | { id: string } | { id: string };
         }
+      | undefined
+      | null;
+  };
+};
+
+export type ReplayWsMessageFullFragment = {
+  id: string;
+  head: {
+    createdAt: string;
+    direction: Types.StreamMessageDirection;
+    format: Types.StreamWsMessageFormat;
+    raw: string;
+  };
+  stream: { id: string };
+};
+
+export type ReplayEntryWsMessagesQueryVariables = Types.Exact<{
+  id: Types.Scalars["ID"]["input"];
+}>;
+
+export type ReplayEntryWsMessagesQuery = {
+  replayEntry?:
+    | { __typename: "ReplayEntryHttp" }
+    | { __typename: "ReplayEntryHttpPipeline" }
+    | {
+        __typename: "ReplayEntryWs";
+        messages: Array<{
+          id: string;
+          head: {
+            createdAt: string;
+            direction: Types.StreamMessageDirection;
+            format: Types.StreamWsMessageFormat;
+            raw: string;
+          };
+          stream: { id: string };
+        }>;
+      }
+    | undefined
+    | null;
+};
+
+export type ReplayEntryWsStreamQueryVariables = Types.Exact<{
+  id: Types.Scalars["ID"]["input"];
+}>;
+
+export type ReplayEntryWsStreamQuery = {
+  replayEntry?:
+    | { __typename: "ReplayEntryHttp" }
+    | { __typename: "ReplayEntryHttpPipeline" }
+    | {
+        __typename: "ReplayEntryWs";
+        stream?: { id: string } | undefined | null;
+      }
+    | undefined
+    | null;
+};
+
+export type ReplayWsStreamMessagesQueryVariables = Types.Exact<{
+  streamId: Types.Scalars["ID"]["input"];
+  after?: Types.InputMaybe<Types.Scalars["String"]["input"]>;
+}>;
+
+export type ReplayWsStreamMessagesQuery = {
+  streamWsMessages: {
+    edges: Array<{
+      cursor: string;
+      node: {
+        id: string;
+        head: {
+          createdAt: string;
+          direction: Types.StreamMessageDirection;
+          format: Types.StreamWsMessageFormat;
+          raw: string;
+        };
+        stream: { id: string };
+      };
+    }>;
+    pageInfo: { hasNextPage: boolean };
+  };
+};
+
+export type CreatedReplayWsMessageSubscriptionVariables = Types.Exact<{
+  [key: string]: never;
+}>;
+
+export type CreatedReplayWsMessageSubscription = {
+  createdStreamWsMessage: { messageEdge: { node: { stream: { id: string } } } };
+};
+
+export type SendReplayWsMessageMutationVariables = Types.Exact<{
+  task: Types.Scalars["ID"]["input"];
+  input: Types.SendReplayTaskMessageInput;
+}>;
+
+export type SendReplayWsMessageMutation = {
+  sendReplayTaskMessage: {
+    error?:
+      | {
+          __typename: "CloudUserError";
+          code: string;
+          cloudReason: Types.CloudErrorReason;
+        }
+      | { __typename: "OtherUserError"; code: string }
+      | {
+          __typename: "PermissionDeniedUserError";
+          code: string;
+          permissionReason: Types.PermissionDeniedErrorReason;
+        }
+      | { __typename: "UnknownIdUserError"; id: string; code: string }
+      | undefined
+      | null;
+    message?:
+      | {
+          id: string;
+          head: {
+            createdAt: string;
+            direction: Types.StreamMessageDirection;
+            format: Types.StreamWsMessageFormat;
+            raw: string;
+          };
+          stream: { id: string };
+        }
+      | undefined
+      | null;
+  };
+};
+
+export type StopReplayWsTasksMutationVariables = Types.Exact<{
+  taskIds: Array<Types.Scalars["ID"]["input"]> | Types.Scalars["ID"]["input"];
+}>;
+
+export type StopReplayWsTasksMutation = {
+  stopReplayWsTasks: {
+    error?:
+      | { __typename: "OtherUserError"; code: string }
+      | { __typename: "UnknownIdUserError"; id: string; code: string }
       | undefined
       | null;
   };
@@ -5565,6 +5966,83 @@ export const ReplaySessionWsMetaFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<ReplaySessionWsMetaFragment, unknown>;
+export const PipelineStrategyFullFragmentDoc = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PipelineStrategyFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PipelineStrategy" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "PipelineStrategySequential" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "abortOnFailure" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategyLastByteSynchronization",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategySinglePacketAttack",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "convertToHttp2" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<PipelineStrategyFullFragment, unknown>;
 export const ReplaySessionPipelineMetaFragmentDoc = {
   kind: "Document",
   definitions: [
@@ -5603,6 +6081,36 @@ export const ReplaySessionPipelineMetaFragmentDoc = {
           },
           {
             kind: "Field",
+            name: { kind: "Name", value: "settings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "strategy" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "PipelineStrategyFull" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "stripHttp2ConnectionHeaders" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "updateContentLength" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "Field",
             name: { kind: "Name", value: "entries" },
             arguments: [
               {
@@ -5635,6 +6143,78 @@ export const ReplaySessionPipelineMetaFragmentDoc = {
                       },
                     ],
                   },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PipelineStrategyFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PipelineStrategy" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "PipelineStrategySequential" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "abortOnFailure" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategyLastByteSynchronization",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategySinglePacketAttack",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "convertToHttp2" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
                 },
               ],
             },
@@ -5701,6 +6281,78 @@ export const ReplaySessionMetaFragmentDoc = {
                 {
                   kind: "FragmentSpread",
                   name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PipelineStrategyFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PipelineStrategy" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "PipelineStrategySequential" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "abortOnFailure" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategyLastByteSynchronization",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategySinglePacketAttack",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "convertToHttp2" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
                 },
               ],
             },
@@ -5912,6 +6564,36 @@ export const ReplaySessionMetaFragmentDoc = {
           },
           {
             kind: "Field",
+            name: { kind: "Name", value: "settings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "strategy" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "PipelineStrategyFull" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "stripHttp2ConnectionHeaders" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "updateContentLength" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "Field",
             name: { kind: "Name", value: "entries" },
             arguments: [
               {
@@ -5973,6 +6655,48 @@ export const ReplaySessionCollectionMetaFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<ReplaySessionCollectionMetaFragment, unknown>;
+export const ReplayWsMessageFullFragmentDoc = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplayWsMessageFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "StreamWsMessage" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "head" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "createdAt" } },
+                { kind: "Field", name: { kind: "Name", value: "direction" } },
+                { kind: "Field", name: { kind: "Name", value: "format" } },
+                { kind: "Field", name: { kind: "Name", value: "raw" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "stream" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<ReplayWsMessageFullFragment, unknown>;
 export const ReplayEntryDocument = {
   kind: "Document",
   definitions: [
@@ -7023,6 +7747,78 @@ export const ReplaySessionsDocument = {
     },
     {
       kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PipelineStrategyFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PipelineStrategy" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "PipelineStrategySequential" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "abortOnFailure" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategyLastByteSynchronization",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategySinglePacketAttack",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "convertToHttp2" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
       name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
       typeCondition: {
         kind: "NamedType",
@@ -7051,6 +7847,36 @@ export const ReplaySessionsDocument = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "settings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "strategy" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "PipelineStrategyFull" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "stripHttp2ConnectionHeaders" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "updateContentLength" },
+                },
               ],
             },
           },
@@ -8891,6 +9717,78 @@ export const ReplaySessionDocument = {
     },
     {
       kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PipelineStrategyFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PipelineStrategy" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "PipelineStrategySequential" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "abortOnFailure" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategyLastByteSynchronization",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategySinglePacketAttack",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "convertToHttp2" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
       name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
       typeCondition: {
         kind: "NamedType",
@@ -8919,6 +9817,36 @@ export const ReplaySessionDocument = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "settings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "strategy" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "PipelineStrategyFull" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "stripHttp2ConnectionHeaders" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "updateContentLength" },
+                },
               ],
             },
           },
@@ -9507,6 +10435,78 @@ export const CreateReplaySessionDocument = {
     },
     {
       kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PipelineStrategyFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PipelineStrategy" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "PipelineStrategySequential" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "abortOnFailure" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategyLastByteSynchronization",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategySinglePacketAttack",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "convertToHttp2" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
       name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
       typeCondition: {
         kind: "NamedType",
@@ -9535,6 +10535,36 @@ export const CreateReplaySessionDocument = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "settings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "strategy" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "PipelineStrategyFull" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "stripHttp2ConnectionHeaders" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "updateContentLength" },
+                },
               ],
             },
           },
@@ -9705,6 +10735,712 @@ export const CreateReplaySessionDocument = {
 } as unknown as DocumentNode<
   CreateReplaySessionMutation,
   CreateReplaySessionMutationVariables
+>;
+export const CreateReplayPipelineSessionDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "mutation",
+      name: { kind: "Name", value: "CreateReplayPipelineSession" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "input" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "CreateReplayPipelineSessionInput" },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "createReplayPipelineHttpSession" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "input" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "input" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "error" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "__typename" },
+                      },
+                      {
+                        kind: "InlineFragment",
+                        typeCondition: {
+                          kind: "NamedType",
+                          name: {
+                            kind: "Name",
+                            value: "PermissionDeniedUserError",
+                          },
+                        },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "FragmentSpread",
+                              name: {
+                                kind: "Name",
+                                value: "PermissionDeniedUserErrorFull",
+                              },
+                            },
+                          ],
+                        },
+                      },
+                      {
+                        kind: "InlineFragment",
+                        typeCondition: {
+                          kind: "NamedType",
+                          name: { kind: "Name", value: "CloudUserError" },
+                        },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "FragmentSpread",
+                              name: {
+                                kind: "Name",
+                                value: "CloudUserErrorFull",
+                              },
+                            },
+                          ],
+                        },
+                      },
+                      {
+                        kind: "InlineFragment",
+                        typeCondition: {
+                          kind: "NamedType",
+                          name: { kind: "Name", value: "OtherUserError" },
+                        },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "FragmentSpread",
+                              name: {
+                                kind: "Name",
+                                value: "OtherUserErrorFull",
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "session" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "ReplaySessionMeta" },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "UserErrorFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "UserError" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "code" } },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplaySessionHttpMeta" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "ReplaySessionHttp" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "name" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "collection" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "activeEntry" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "entries" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "last" },
+                value: { kind: "IntValue", value: "1" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "edges" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "settings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "connectionClose" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "stripHttp2ConnectionHeaders" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "updateContentLength" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplaySessionWsMeta" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "ReplaySessionWs" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "name" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "collection" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "activeEntry" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "entries" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "last" },
+                value: { kind: "IntValue", value: "1" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "edges" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PipelineStrategyFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PipelineStrategy" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "PipelineStrategySequential" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "abortOnFailure" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategyLastByteSynchronization",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategySinglePacketAttack",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "convertToHttp2" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "name" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "collection" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "activeEntry" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "settings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "strategy" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "PipelineStrategyFull" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "stripHttp2ConnectionHeaders" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "updateContentLength" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "entries" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "last" },
+                value: { kind: "IntValue", value: "1" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "edges" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PermissionDeniedUserErrorFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PermissionDeniedUserError" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "FragmentSpread",
+            name: { kind: "Name", value: "UserErrorFull" },
+          },
+          {
+            kind: "Field",
+            alias: { kind: "Name", value: "permissionReason" },
+            name: { kind: "Name", value: "reason" },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "CloudUserErrorFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "CloudUserError" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "FragmentSpread",
+            name: { kind: "Name", value: "UserErrorFull" },
+          },
+          {
+            kind: "Field",
+            alias: { kind: "Name", value: "cloudReason" },
+            name: { kind: "Name", value: "reason" },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "OtherUserErrorFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "OtherUserError" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "FragmentSpread",
+            name: { kind: "Name", value: "UserErrorFull" },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplaySessionMeta" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "ReplaySession" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "ReplaySessionHttp" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "ReplaySessionHttpMeta" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "ReplaySessionWs" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "ReplaySessionWsMeta" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "ReplaySessionHttpPipeline" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  CreateReplayPipelineSessionMutation,
+  CreateReplayPipelineSessionMutationVariables
+>;
+export const UpdateReplayPipelineDraftRequestsDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "mutation",
+      name: { kind: "Name", value: "UpdateReplayPipelineDraftRequests" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "id" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "input" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "UpdateReplayEntryHttpPipelineDraftHttpEntriesInput",
+              },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: {
+              kind: "Name",
+              value: "updateReplayEntryHttpPipelineDraftHttpEntries",
+            },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "id" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "id" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "input" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "input" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "entry" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  UpdateReplayPipelineDraftRequestsMutation,
+  UpdateReplayPipelineDraftRequestsMutationVariables
 >;
 export const CreateReplaySessionCollectionDocument = {
   kind: "Document",
@@ -10143,6 +11879,78 @@ export const MoveReplaySessionDocument = {
     },
     {
       kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PipelineStrategyFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PipelineStrategy" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "PipelineStrategySequential" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "abortOnFailure" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategyLastByteSynchronization",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategySinglePacketAttack",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "convertToHttp2" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
       name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
       typeCondition: {
         kind: "NamedType",
@@ -10171,6 +11979,36 @@ export const MoveReplaySessionDocument = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "settings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "strategy" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "PipelineStrategyFull" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "stripHttp2ConnectionHeaders" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "updateContentLength" },
+                },
               ],
             },
           },
@@ -10526,6 +12364,78 @@ export const RenameReplaySessionDocument = {
     },
     {
       kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PipelineStrategyFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PipelineStrategy" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "PipelineStrategySequential" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "abortOnFailure" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategyLastByteSynchronization",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategySinglePacketAttack",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "convertToHttp2" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
       name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
       typeCondition: {
         kind: "NamedType",
@@ -10554,6 +12464,36 @@ export const RenameReplaySessionDocument = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "settings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "strategy" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "PipelineStrategyFull" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "stripHttp2ConnectionHeaders" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "updateContentLength" },
+                },
               ],
             },
           },
@@ -11006,6 +12946,78 @@ export const SetActiveReplaySessionEntryDocument = {
     },
     {
       kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PipelineStrategyFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PipelineStrategy" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "PipelineStrategySequential" },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "abortOnFailure" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategyLastByteSynchronization",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+          {
+            kind: "InlineFragment",
+            typeCondition: {
+              kind: "NamedType",
+              name: {
+                kind: "Name",
+                value: "PipelineStrategySinglePacketAttack",
+              },
+            },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "convertToHttp2" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "failureBehavior" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
       name: { kind: "Name", value: "ReplaySessionPipelineMeta" },
       typeCondition: {
         kind: "NamedType",
@@ -11034,6 +13046,36 @@ export const SetActiveReplaySessionEntryDocument = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "settings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "strategy" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "PipelineStrategyFull" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "stripHttp2ConnectionHeaders" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "updateContentLength" },
+                },
               ],
             },
           },
@@ -11706,4 +13748,907 @@ export const StartReplayTaskDocument = {
 } as unknown as DocumentNode<
   StartReplayTaskMutation,
   StartReplayTaskMutationVariables
+>;
+export const ReplayEntryWsMessagesDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "ReplayEntryWsMessages" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "id" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "replayEntry" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "id" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "id" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "sessionKind" },
+                value: { kind: "EnumValue", value: "WS" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "__typename" } },
+                {
+                  kind: "InlineFragment",
+                  typeCondition: {
+                    kind: "NamedType",
+                    name: { kind: "Name", value: "ReplayEntryWs" },
+                  },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "messages" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "FragmentSpread",
+                              name: {
+                                kind: "Name",
+                                value: "ReplayWsMessageFull",
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplayWsMessageFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "StreamWsMessage" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "head" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "createdAt" } },
+                { kind: "Field", name: { kind: "Name", value: "direction" } },
+                { kind: "Field", name: { kind: "Name", value: "format" } },
+                { kind: "Field", name: { kind: "Name", value: "raw" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "stream" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  ReplayEntryWsMessagesQuery,
+  ReplayEntryWsMessagesQueryVariables
+>;
+export const ReplayEntryWsStreamDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "ReplayEntryWsStream" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "id" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "replayEntry" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "id" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "id" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "sessionKind" },
+                value: { kind: "EnumValue", value: "WS" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "__typename" } },
+                {
+                  kind: "InlineFragment",
+                  typeCondition: {
+                    kind: "NamedType",
+                    name: { kind: "Name", value: "ReplayEntryWs" },
+                  },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "stream" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  ReplayEntryWsStreamQuery,
+  ReplayEntryWsStreamQueryVariables
+>;
+export const ReplayWsStreamMessagesDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "ReplayWsStreamMessages" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "streamId" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "after" },
+          },
+          type: { kind: "NamedType", name: { kind: "Name", value: "String" } },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "streamWsMessages" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "streamId" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "streamId" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "after" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "after" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "first" },
+                value: { kind: "IntValue", value: "100" },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "order" },
+                value: {
+                  kind: "ObjectValue",
+                  fields: [
+                    {
+                      kind: "ObjectField",
+                      name: { kind: "Name", value: "by" },
+                      value: { kind: "EnumValue", value: "ID" },
+                    },
+                    {
+                      kind: "ObjectField",
+                      name: { kind: "Name", value: "ordering" },
+                      value: { kind: "EnumValue", value: "ASC" },
+                    },
+                  ],
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "edges" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "cursor" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "FragmentSpread",
+                              name: {
+                                kind: "Name",
+                                value: "ReplayWsMessageFull",
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "pageInfo" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "hasNextPage" },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplayWsMessageFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "StreamWsMessage" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "head" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "createdAt" } },
+                { kind: "Field", name: { kind: "Name", value: "direction" } },
+                { kind: "Field", name: { kind: "Name", value: "format" } },
+                { kind: "Field", name: { kind: "Name", value: "raw" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "stream" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  ReplayWsStreamMessagesQuery,
+  ReplayWsStreamMessagesQueryVariables
+>;
+export const CreatedReplayWsMessageDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "subscription",
+      name: { kind: "Name", value: "CreatedReplayWsMessage" },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "createdStreamWsMessage" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "messageEdge" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "stream" },
+                              selectionSet: {
+                                kind: "SelectionSet",
+                                selections: [
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "id" },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  CreatedReplayWsMessageSubscription,
+  CreatedReplayWsMessageSubscriptionVariables
+>;
+export const SendReplayWsMessageDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "mutation",
+      name: { kind: "Name", value: "SendReplayWsMessage" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "task" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "input" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "SendReplayTaskMessageInput" },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "sendReplayTaskMessage" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "task" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "task" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "input" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "input" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "error" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "__typename" },
+                      },
+                      {
+                        kind: "InlineFragment",
+                        typeCondition: {
+                          kind: "NamedType",
+                          name: { kind: "Name", value: "UnknownIdUserError" },
+                        },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "FragmentSpread",
+                              name: {
+                                kind: "Name",
+                                value: "UnknownIdUserErrorFull",
+                              },
+                            },
+                          ],
+                        },
+                      },
+                      {
+                        kind: "InlineFragment",
+                        typeCondition: {
+                          kind: "NamedType",
+                          name: {
+                            kind: "Name",
+                            value: "PermissionDeniedUserError",
+                          },
+                        },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "FragmentSpread",
+                              name: {
+                                kind: "Name",
+                                value: "PermissionDeniedUserErrorFull",
+                              },
+                            },
+                          ],
+                        },
+                      },
+                      {
+                        kind: "InlineFragment",
+                        typeCondition: {
+                          kind: "NamedType",
+                          name: { kind: "Name", value: "CloudUserError" },
+                        },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "FragmentSpread",
+                              name: {
+                                kind: "Name",
+                                value: "CloudUserErrorFull",
+                              },
+                            },
+                          ],
+                        },
+                      },
+                      {
+                        kind: "InlineFragment",
+                        typeCondition: {
+                          kind: "NamedType",
+                          name: { kind: "Name", value: "OtherUserError" },
+                        },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "FragmentSpread",
+                              name: {
+                                kind: "Name",
+                                value: "OtherUserErrorFull",
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "message" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "InlineFragment",
+                        typeCondition: {
+                          kind: "NamedType",
+                          name: { kind: "Name", value: "StreamWsMessage" },
+                        },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "FragmentSpread",
+                              name: {
+                                kind: "Name",
+                                value: "ReplayWsMessageFull",
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "UserErrorFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "UserError" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "code" } },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "UnknownIdUserErrorFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "UnknownIdUserError" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "FragmentSpread",
+            name: { kind: "Name", value: "UserErrorFull" },
+          },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PermissionDeniedUserErrorFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PermissionDeniedUserError" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "FragmentSpread",
+            name: { kind: "Name", value: "UserErrorFull" },
+          },
+          {
+            kind: "Field",
+            alias: { kind: "Name", value: "permissionReason" },
+            name: { kind: "Name", value: "reason" },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "CloudUserErrorFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "CloudUserError" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "FragmentSpread",
+            name: { kind: "Name", value: "UserErrorFull" },
+          },
+          {
+            kind: "Field",
+            alias: { kind: "Name", value: "cloudReason" },
+            name: { kind: "Name", value: "reason" },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "OtherUserErrorFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "OtherUserError" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "FragmentSpread",
+            name: { kind: "Name", value: "UserErrorFull" },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ReplayWsMessageFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "StreamWsMessage" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "head" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "createdAt" } },
+                { kind: "Field", name: { kind: "Name", value: "direction" } },
+                { kind: "Field", name: { kind: "Name", value: "format" } },
+                { kind: "Field", name: { kind: "Name", value: "raw" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "stream" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  SendReplayWsMessageMutation,
+  SendReplayWsMessageMutationVariables
+>;
+export const StopReplayWsTasksDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "mutation",
+      name: { kind: "Name", value: "StopReplayWsTasks" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "taskIds" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "ListType",
+              type: {
+                kind: "NonNullType",
+                type: {
+                  kind: "NamedType",
+                  name: { kind: "Name", value: "ID" },
+                },
+              },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "stopReplayWsTasks" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "taskIds" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "taskIds" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "error" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "__typename" },
+                      },
+                      {
+                        kind: "InlineFragment",
+                        typeCondition: {
+                          kind: "NamedType",
+                          name: { kind: "Name", value: "UnknownIdUserError" },
+                        },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "FragmentSpread",
+                              name: {
+                                kind: "Name",
+                                value: "UnknownIdUserErrorFull",
+                              },
+                            },
+                          ],
+                        },
+                      },
+                      {
+                        kind: "InlineFragment",
+                        typeCondition: {
+                          kind: "NamedType",
+                          name: { kind: "Name", value: "OtherUserError" },
+                        },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "FragmentSpread",
+                              name: {
+                                kind: "Name",
+                                value: "OtherUserErrorFull",
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "UserErrorFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "UserError" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "code" } },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "UnknownIdUserErrorFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "UnknownIdUserError" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "FragmentSpread",
+            name: { kind: "Name", value: "UserErrorFull" },
+          },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "OtherUserErrorFull" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "OtherUserError" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "FragmentSpread",
+            name: { kind: "Name", value: "UserErrorFull" },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  StopReplayWsTasksMutation,
+  StopReplayWsTasksMutationVariables
 >;
