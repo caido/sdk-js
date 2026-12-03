@@ -9,7 +9,7 @@ import {
 
 export const mapToPipelineStrategy = (
   node: PipelineStrategyFullFragment,
-): PipelineStrategyOptions => {
+): PipelineStrategyOptions | undefined => {
   switch (node.__typename) {
     case "PipelineStrategySequential":
       return {
@@ -27,6 +27,8 @@ export const mapToPipelineStrategy = (
         convertToHttp2: node.convertToHttp2,
         failureBehavior: node.failureBehavior,
       };
+    default:
+      return undefined;
   }
 };
 

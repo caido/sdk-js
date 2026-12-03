@@ -3,9 +3,11 @@ import type { ConnectionInfoInput, ID } from "./index.js";
 import type {
   ReplayEntryHttp,
   ReplayEntryPipeline,
+  ReplayEntryUnknown,
   ReplayEntryWs,
   ReplaySessionHttp,
   ReplaySessionPipeline,
+  ReplaySessionUnknown,
   ReplaySessionWs,
 } from "@/sdks/index.js";
 
@@ -29,7 +31,8 @@ export type ReplaySessionKind =
 export type AnyReplaySession =
   | ReplaySessionHttp
   | ReplaySessionWs
-  | ReplaySessionPipeline;
+  | ReplaySessionPipeline
+  | ReplaySessionUnknown;
 
 /**
  * Replay entry of any kind. Narrow it with `kind`.
@@ -38,7 +41,8 @@ export type AnyReplaySession =
 export type AnyReplayEntry =
   | ReplayEntryHttp
   | ReplayEntryWs
-  | ReplayEntryPipeline;
+  | ReplayEntryPipeline
+  | ReplayEntryUnknown;
 
 /**
  * Byte range in a raw request, end excluded.
@@ -74,7 +78,7 @@ export type ReplayPlaceholder = {
  * Raw request to send and where to send it.
  * @category Replay
  */
-export type ReplayRequestInput = {
+export type ReplayHttpRequestInput = {
   raw: string | Uint8Array;
   connection: ConnectionInfoInput;
   placeholders?: ReplayPlaceholder[];
@@ -172,7 +176,8 @@ export type PipelineStrategyOptions =
  * @category Replay
  */
 export type ReplaySessionPipelineSettings = {
-  strategy: PipelineStrategyOptions;
+  /** Undefined when Caido uses a strategy this version of the SDK does not know */
+  strategy: PipelineStrategyOptions | undefined;
   updateContentLength: boolean;
   stripHttp2ConnectionHeaders: boolean;
 };
@@ -238,7 +243,7 @@ export type ReplayWsMessage = {
 
 /**
  * Options for replay.send(): raw request bytes and connection; optional settings.
- * @deprecated Use `ReplayRequestInput` with `ReplaySessionHttp.send()`.
+ * @deprecated Use `ReplayHttpRequestInput` with `ReplaySessionHttp.send()`.
  * @category Replay
  */
 export type ReplaySendOptions = {

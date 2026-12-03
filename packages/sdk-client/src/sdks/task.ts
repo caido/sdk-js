@@ -1,8 +1,4 @@
-import {
-  isEntryOfKind,
-  type ReplayEntryOfKind,
-  type ReplayEntrySDK,
-} from "./replayEntry.js";
+import { type ReplayEntryOfKind, type ReplayEntrySDK } from "./replayEntry.js";
 
 import { encodeBlob } from "@/convert/blob.js";
 import { mapToReplayWsMessage } from "@/convert/replayWs.js";
@@ -26,7 +22,6 @@ import {
   TasksDocument,
 } from "@/graphql/index.js";
 import {
-  type AnyReplayEntry,
   type ID,
   ReplaySessionKind,
   type ReplayWsMessage,
@@ -113,7 +108,14 @@ export class Task {
 
 const RUNNING_CHECK_INTERVAL_MS = 500;
 
-type TaskOutcome = Omit<TaskResult, "task">;
+type ReplayTaskOutcome = {
+  status: TaskStatus;
+  error: string | undefined;
+};
+
+type ReplayTaskEnd =
+  | { kind: "Finished"; status: TaskStatus }
+  | { kind: "Ended" };
 
 type StreamPosition = { streamId?: ID; cursor?: string };
 
@@ -129,7 +131,7 @@ export class ReplayTask<
   private readonly entrySdk: ReplayEntrySDK;
   private readonly kind: K;
   private result: Promise<ReplayEntryOfKind<K>> | undefined;
-  private outcome: TaskOutcome | undefined;
+  private outcome: ReplayTaskOutcome | undefined;
 
   constructor(
     graphql: GraphQLClient,
@@ -153,9 +155,9 @@ export class ReplayTask<
   }
 
   /**
-   * Why the task failed, when Caido reported an error code.
+   * Why the send failed, from its entry. Undefined until `wait()` resolves.
    */
-  get error(): { code: string } | undefined {
+  get error(): string | undefined {
     return this.outcome?.error;
   }
 
@@ -176,25 +178,27 @@ export class ReplayTask<
     const finished = this.graphql
       .subscribe(FinishedTaskDocument)
       [Symbol.asyncIterator]();
-    try {
-      this.outcome = await this.waitForOutcome(finished);
-    } finally {
-      await finished.return?.();
-    }
+    const end = await this.waitForEnd(finished).finally(() =>
+      finished.return?.(),
+    );
 
     const entry = await this.entrySdk.get(this.replayEntryId, this.kind);
-    if (isAbsent(entry) || !isEntryOfKind(entry, this.kind)) {
+    if (isAbsent(entry)) {
       throw new OtherUserError("INTERNAL", "Replay entry not found");
     }
-    this.outcome ??= { status: toTaskStatus(entry) };
+    this.outcome = {
+      status: end.kind === "Finished" ? end.status : toTaskStatus(entry),
+      error: entry.error,
+    };
     return entry;
   }
 
-  // The finished event is missed when the task ends before Caido registers the
-  // subscription, so the running tasks are checked too.
-  private async waitForOutcome(
+  // A patch until Caido can subscribe to one task and report how a finished
+  // task ended: the finished event is missed when the task ends before Caido
+  // registers the subscription, so the running tasks are checked too.
+  private async waitForEnd(
     finished: AsyncIterator<FinishedTaskSubscription>,
-  ): Promise<TaskOutcome | undefined> {
+  ): Promise<ReplayTaskEnd> {
     let next = finished.next();
     while (await this.isRunning()) {
       const event = await Promise.race([
@@ -210,16 +214,13 @@ export class ReplayTask<
           "Replay task subscription ended without finished event",
         );
       }
-      const { task, status, error } = event.value.finishedTask;
+      const { task, status } = event.value.finishedTask;
       if (task.id === this.id) {
-        return {
-          status,
-          error: isPresent(error) ? { code: error.code } : undefined,
-        };
+        return { kind: "Finished", status };
       }
       next = finished.next();
     }
-    return undefined;
+    return { kind: "Ended" };
   }
 }
 
@@ -373,7 +374,9 @@ export class ReplayWsTask extends ReplayTask<typeof ReplaySessionKind.Ws> {
   }
 }
 
-const toTaskStatus = (entry: AnyReplayEntry): TaskStatus => {
+const toTaskStatus = (
+  entry: ReplayEntryOfKind<ReplaySessionKind>,
+): TaskStatus => {
   if (isPresent(entry.error)) {
     return "ERROR";
   }

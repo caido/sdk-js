@@ -24,13 +24,14 @@ export class ReplaySDK {
 
   /**
    * Send a request from an HTTP replay session and wait for its response.
-   * @deprecated Use `client.replay.session.get()` and `send()` on the session.
+   * @deprecated Create a session with `client.replay.session.create()` and call
+   * `send()` on it.
    */
   async send(
     sessionId: ID,
     options: ReplaySendOptions,
   ): Promise<ReplaySendResult> {
-    const task = await this.session.startHttp(
+    const task = await this.session._startHttp(
       sessionId,
       {
         raw: options.raw,
@@ -46,6 +47,6 @@ export class ReplaySDK {
     if (isAbsent(task.status)) {
       throw new OtherUserError("INTERNAL", "Replay task ended without status");
     }
-    return { entry, status: task.status, error: task.error };
+    return { entry, status: task.status };
   }
 }

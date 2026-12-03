@@ -4,7 +4,7 @@ import { ProxyAgent } from "undici";
 import type { ReplaySessionHttp } from "@/index.js";
 import {
   type Finding,
-  type ReplayRequestInput,
+  type ReplayHttpRequestInput,
   ReplaySessionKind,
 } from "@/types/index.js";
 
@@ -37,7 +37,7 @@ export const createMockFinding = async (requestId: ID): Promise<Finding> => {
 /**
  * A request to the Caido instance under test, which answers on /health.
  */
-export const instanceRequest = (path: string): ReplayRequestInput => {
+export const instanceRequest = (path: string): ReplayHttpRequestInput => {
   const url = new URL(
     process.env["CAIDO_INSTANCE_URL"] ?? "http://localhost:8080",
   );

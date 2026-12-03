@@ -5,6 +5,7 @@ import {
   AIModelCapabilitySupport,
   AIModelSource,
   AIProviderAPI,
+  AIProviderAuthKind,
   AIProviderKind,
 } from "@/types/index.js";
 
@@ -17,7 +18,7 @@ describe("AI", () => {
       alias: "sdk-test-provider",
       api: AIProviderAPI.OpenAICompletion,
       url: unreachableUrl,
-      apiKey: "sdk-test-key",
+      auth: { kind: AIProviderAuthKind.ApiKey, apiKey: "sdk-test-key" },
     });
     expect(created).toMatchObject({
       alias: "sdk-test-provider",
