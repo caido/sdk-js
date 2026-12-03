@@ -172,7 +172,7 @@ export class Client {
     this.request = new RequestSDK(this.graphql);
     this.workflow = new WorkflowSDK(this.graphql);
     this.task = new TaskSDK(this.graphql);
-    this.replay = new ReplaySDK(this.graphql);
+    this.replay = new ReplaySDK(this.graphql, this.task);
     this.ai = new AISDK(this.graphql);
   }
 

@@ -1,9 +1,51 @@
 import { describe, expect, it } from "vitest";
 
-import { bytes, createMockReplaySession } from "./utils.js";
+import { bytes, createMockReplaySession, instanceRequest } from "./utils.js";
+
+import { ReplaySessionKind } from "@/types/index.js";
 
 describe("Replay", () => {
-  it("should be able to send", async () => {
+  it("should send a request and return its response", async () => {
+    const session = await createMockReplaySession();
+
+    const entry = await session.send(instanceRequest("/health?source=sdk"));
+
+    expect(entry.request?.path).toBe("/health");
+    expect(entry.request?.query).toBe("source=sdk");
+    expect(entry.response?.statusCode).toBe(200);
+    await expect(
+      caido.replay.entry.get(entry.id, ReplaySessionKind.Http),
+    ).resolves.toMatchObject({ id: entry.id });
+    await expect(
+      caido.replay.entry.get(entry.id, ReplaySessionKind.Ws),
+    ).resolves.toBeUndefined();
+  });
+
+  it("should create a session of each kind", async () => {
+    const http = await caido.replay.session.create({
+      kind: ReplaySessionKind.Http,
+      request: instanceRequest("/health"),
+    });
+    const ws = await caido.replay.session.create({
+      kind: ReplaySessionKind.Ws,
+      request: instanceRequest("/health"),
+    });
+    const pipeline = await caido.replay.session.create({
+      kind: ReplaySessionKind.Pipeline,
+    });
+
+    await expect(caido.replay.session.get(http.id)).resolves.toMatchObject({
+      kind: ReplaySessionKind.Http,
+    });
+    await expect(caido.replay.session.get(ws.id)).resolves.toMatchObject({
+      kind: ReplaySessionKind.Ws,
+    });
+    await expect(
+      caido.replay.session.get(pipeline.id),
+    ).resolves.toMatchObject({ kind: ReplaySessionKind.Pipeline });
+  });
+
+  it("should send with the deprecated replay.send", async () => {
     const session = await createMockReplaySession();
 
     const result = await caido.replay.send(session.id, {

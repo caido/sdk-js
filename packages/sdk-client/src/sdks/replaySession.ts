@@ -1,25 +1,53 @@
-import { ReplayEntry, ReplayEntrySDK } from "./replayEntry.js";
+import {
+  isEntryOfKind,
+  type ReplayEntryHttp,
+  type ReplayEntryOfKind,
+  type ReplayEntrySDK,
+  toReplayEntry,
+} from "./replayEntry.js";
+import { ReplayTask, type TaskSDK } from "./task.js";
 
+import { encodeBlob } from "@/convert/blob.js";
 import { mapToPageInfo } from "@/convert/connection.js";
-import { OtherUserError } from "@/errors/index.js";
+import { toReplayPlaceholderInput } from "@/convert/replayPlaceholder.js";
+import {
+  InvalidInputError,
+  NotFoundUserError,
+  OtherUserError,
+} from "@/errors/index.js";
 import {
   CreateReplaySessionDocument,
-  type CreateReplaySessionInput,
   DeleteReplaySessionsDocument,
   type GraphQLClient,
   MoveReplaySessionDocument,
   RenameReplaySessionDocument,
   ReplaySessionDocument,
   ReplaySessionEntriesDocument,
+  type ReplaySessionHttpMetaFragment,
   type ReplaySessionMetaFragment,
+  type ReplaySessionPipelineMetaFragment,
   ReplaySessionsDocument,
+  type ReplaySessionWsMetaFragment,
   type RequestSourceInput,
   SetActiveReplaySessionEntryDocument,
+  StartReplayTaskDocument,
+  UpdateReplayEntryDraftDocument,
+  UpdateReplaySessionSettingsDocument,
 } from "@/graphql/index.js";
 import {
+  type AnyReplayEntry,
+  type AnyReplaySession,
   type ConnectionQueryResult,
+  type CreateReplaySessionHttpOptions,
   type CreateReplaySessionOptions,
+  type CreateReplaySessionPipelineOptions,
+  type CreateReplaySessionWsOptions,
   type ID,
+  type ReplayHttpRequestInput,
+  type ReplayHttpSendOptions,
+  type ReplayRequestSource,
+  type ReplaySessionHttpSettings,
+  ReplaySessionKind,
   TransportVersion,
   versioned,
   type VersionedOf,
@@ -28,35 +56,55 @@ import { handleGraphQLError } from "@/utils/errors.js";
 import { ListBuilder, type ListBuilderVars } from "@/utils/list.js";
 import { isAbsent, isPresent } from "@/utils/optional.js";
 
-export type ReplaySessionVersionedFragment = VersionedOf<{
+type ReplaySessionVersionedFragment = VersionedOf<{
   [TransportVersion.V0_59_1]: ReplaySessionMetaFragment;
 }>;
+
+type ReplaySessionFields = {
+  id: string;
+  name: string;
+  collection: { id: string };
+  activeEntry?: { id: string } | null;
+};
+
+// Caido sends with these values while a session has never saved its settings.
+const DEFAULT_HTTP_SETTINGS: ReplaySessionHttpSettings = {
+  connectionClose: false,
+  updateContentLength: true,
+  stripHttp2ConnectionHeaders: true,
+};
 
 /**
  * List builder for replay sessions.
  */
 export class ReplaySessionsListBuilder extends ListBuilder<
-  ReplaySession,
+  AnyReplaySession,
   never,
   never
 > {
+  constructor(
+    graphql: GraphQLClient,
+    private readonly sessionSdk: ReplaySessionSDK,
+  ) {
+    super(graphql);
+  }
+
   override async query(
     vars: ListBuilderVars<never, never>,
-  ): Promise<ConnectionQueryResult<ReplaySession>> {
-    const variables = {
+  ): Promise<ConnectionQueryResult<AnyReplaySession>> {
+    const result = await this.graphql.query(ReplaySessionsDocument, {
       first: vars.first,
       after: vars.after,
       last: vars.last,
       before: vars.before,
-    };
-
-    const result = await this.graphql.query(ReplaySessionsDocument, variables);
+    });
     return {
       pageInfo: mapToPageInfo(result.replaySessions.pageInfo),
       edges: result.replaySessions.edges.map((edge) => ({
         cursor: edge.cursor,
-        node: new ReplaySession(
+        node: toReplaySession(
           this.graphql,
+          this.sessionSdk,
           versioned(TransportVersion.V0_59_1, edge.node),
         ),
       })),
@@ -64,19 +112,22 @@ export class ReplaySessionsListBuilder extends ListBuilder<
   }
 }
 
-export class ReplaySessionEntriesListBuilder extends ListBuilder<
-  ReplayEntry,
-  never,
-  never
-> {
-  private sessionId: ID;
+/**
+ * List builder for the entries of one replay session.
+ */
+export class ReplaySessionEntriesListBuilder<
+  K extends ReplaySessionKind,
+> extends ListBuilder<ReplayEntryOfKind<K>, never, never> {
   private includeReplayRaw = true;
   private includeRequestRaw = true;
   private includeResponseRaw = true;
 
-  constructor(graphql: GraphQLClient, sessionId: ID) {
+  constructor(
+    graphql: GraphQLClient,
+    private readonly sessionId: ID,
+    private readonly kind: K,
+  ) {
     super(graphql);
-    this.sessionId = sessionId;
   }
 
   includeRaw(
@@ -98,8 +149,8 @@ export class ReplaySessionEntriesListBuilder extends ListBuilder<
 
   override async query(
     vars: ListBuilderVars<never, never>,
-  ): Promise<ConnectionQueryResult<ReplayEntry>> {
-    const variables = {
+  ): Promise<ConnectionQueryResult<ReplayEntryOfKind<K>>> {
+    const result = await this.graphql.query(ReplaySessionEntriesDocument, {
       id: this.sessionId,
       after: vars.after,
       before: vars.before,
@@ -108,96 +159,89 @@ export class ReplaySessionEntriesListBuilder extends ListBuilder<
       includeReplayRaw: this.includeReplayRaw,
       includeRequestRaw: this.includeRequestRaw,
       includeResponseRaw: this.includeResponseRaw,
-    };
-
-    const result = await this.graphql.query(
-      ReplaySessionEntriesDocument,
-      variables,
-    );
+    });
     const session = result.replaySession;
-    if (session?.__typename === "ReplaySessionHttpPipeline") {
-      throw new OtherUserError(
-        "INTERNAL",
-        "Pipeline replay sessions are not supported yet",
-      );
-    }
-    const entries = session?.entries;
-    if (isAbsent(entries)) {
-      return {
-        pageInfo: {
-          hasNextPage: false,
-          hasPreviousPage: false,
-          startCursor: undefined,
-          endCursor: undefined,
-        },
-        edges: [],
-      };
+    if (isAbsent(session)) {
+      throw new NotFoundUserError();
     }
 
     return {
-      pageInfo: mapToPageInfo(entries.pageInfo),
-      edges: entries.edges.map((edge) => ({
-        cursor: edge.cursor,
-        node: new ReplayEntry(
-          this.graphql,
+      pageInfo: mapToPageInfo(session.entries.pageInfo),
+      edges: session.entries.edges.flatMap((edge) => {
+        const entry = toReplayEntry(
           versioned(TransportVersion.V0_59_1, edge.node),
-        ),
-      })),
+        );
+        return isEntryOfKind(entry, this.kind)
+          ? [{ cursor: edge.cursor, node: entry }]
+          : [];
+      }),
     };
   }
 }
+
 /**
  * SDK for replay sessions.
  */
 export class ReplaySessionSDK {
   constructor(
     private readonly graphql: GraphQLClient,
-    private readonly entries: ReplayEntrySDK,
+    private readonly entrySdk: ReplayEntrySDK,
+    private readonly taskSdk: TaskSDK,
   ) {}
 
   /**
    * List replay sessions.
    * @example
-   * const sessions = await client.replay.sessions.list().first(50);
+   * const sessions = await client.replay.session.list().first(50);
    */
   list(): ReplaySessionsListBuilder {
-    return new ReplaySessionsListBuilder(this.graphql);
+    return new ReplaySessionsListBuilder(this.graphql, this);
   }
 
   /**
    * Get a replay session by ID.
-   * @param id - The ID of the replay session to get.
-   * @returns The replay session, or undefined if it does not exist.
+   * @returns The session, or undefined if it does not exist.
    */
-  async get(id: ID): Promise<ReplaySession | undefined> {
+  async get(id: ID): Promise<AnyReplaySession | undefined> {
     const result = await this.graphql.query(ReplaySessionDocument, {
       id: id as string,
     });
     if (isAbsent(result.replaySession)) {
       return undefined;
     }
-    return new ReplaySession(
+    return toReplaySession(
       this.graphql,
+      this,
       versioned(TransportVersion.V0_59_1, result.replaySession),
     );
   }
 
   /**
-   * Create a new replay session.
-   * @param options - The options for the replay session.
-   * @returns The created replay session.
+   * Create a replay session.
+   * @example
+   * const session = await client.replay.session.create({
+   *   kind: ReplaySessionKind.Http,
+   *   request: { raw, connection: { host: "example.com", port: 443, isTLS: true } },
+   * });
    */
-  async create(options?: CreateReplaySessionOptions): Promise<ReplaySession> {
-    const requestSource = mapRequestSource(options?.requestSource);
-
-    const input: CreateReplaySessionInput = {
-      kind: "HTTP",
-      collectionId: options?.collectionId as string | undefined,
-      requestSource,
-    };
-
+  async create(
+    options: CreateReplaySessionHttpOptions,
+  ): Promise<ReplaySessionHttp>;
+  async create(options: CreateReplaySessionWsOptions): Promise<ReplaySessionWs>;
+  async create(
+    options: CreateReplaySessionPipelineOptions,
+  ): Promise<ReplaySessionPipeline>;
+  async create(options: CreateReplaySessionOptions): Promise<AnyReplaySession>;
+  async create(options: CreateReplaySessionOptions): Promise<AnyReplaySession> {
     const result = await this.graphql.mutation(CreateReplaySessionDocument, {
-      input,
+      input: {
+        kind: options.kind,
+        collectionId: options.collectionId as string | undefined,
+        requestSource:
+          options.kind === ReplaySessionKind.Pipeline
+            ? undefined
+            : toRequestSourceInput(options.request),
+      },
     });
     if (isPresent(result.createReplaySession.error)) {
       handleGraphQLError(result.createReplaySession.error);
@@ -209,27 +253,24 @@ export class ReplaySessionSDK {
         "createReplaySession returned no session",
       );
     }
-    return new ReplaySession(
+    return toReplaySession(
       this.graphql,
+      this,
       versioned(TransportVersion.V0_59_1, session),
     );
   }
 
   /**
    * Delete replay sessions by ID.
-   * @param ids - The IDs of the replay sessions to delete.
    */
   async delete(ids: ID[]): Promise<void> {
     await this.graphql.mutation(DeleteReplaySessionsDocument, { ids });
   }
 
   /**
-   * Move a replay session to a new collection.
-   * @param id - The ID of the replay session to move.
-   * @param collectionId - The ID of the new collection.
-   * @returns The moved replay session.
+   * Move a replay session to another collection.
    */
-  async move(id: ID, collectionId: ID): Promise<ReplaySession> {
+  async move(id: ID, collectionId: ID): Promise<AnyReplaySession> {
     const result = await this.graphql.mutation(MoveReplaySessionDocument, {
       id: id as string,
       collectionId: collectionId as string,
@@ -241,19 +282,17 @@ export class ReplaySessionSDK {
         "moveReplaySession returned no session",
       );
     }
-    return new ReplaySession(
+    return toReplaySession(
       this.graphql,
+      this,
       versioned(TransportVersion.V0_59_1, session),
     );
   }
 
   /**
    * Rename a replay session.
-   * @param id - The ID of the replay session to rename.
-   * @param name - The new name for the replay session.
-   * @returns The renamed replay session.
    */
-  async rename(id: ID, name: string): Promise<ReplaySession> {
+  async rename(id: ID, name: string): Promise<AnyReplaySession> {
     const result = await this.graphql.mutation(RenameReplaySessionDocument, {
       id: id as string,
       name,
@@ -265,97 +304,311 @@ export class ReplaySessionSDK {
         "renameReplaySession returned no session",
       );
     }
-    return new ReplaySession(
+    return toReplaySession(
       this.graphql,
+      this,
       versioned(TransportVersion.V0_59_1, session),
     );
   }
 
   /**
-   * Set the active entry for a replay session.
-   * @param sessionId - The ID of the replay session.
-   * @param entryId - The ID of the entry to set as active.
+   * Set the entry a replay session shows and sends from.
    */
-  async setActiveEntry(sessionId: ID, entryId: ID): Promise<void> {
+  async setActiveEntry(id: ID, entryId: ID): Promise<void> {
     await this.graphql.mutation(SetActiveReplaySessionEntryDocument, {
-      id: sessionId,
+      id,
       entryId,
+    });
+  }
+
+  /**
+   * Start sending an HTTP session. Use `ReplaySessionHttp.start()` instead.
+   * @internal
+   */
+  async _startHttp(
+    id: ID,
+    request?: ReplayHttpRequestInput,
+    options?: ReplayHttpSendOptions,
+  ): Promise<ReplayTask> {
+    const result = await this.graphql.query(ReplaySessionDocument, {
+      id: id as string,
+    });
+    const session = result.replaySession;
+    if (isAbsent(session)) {
+      throw new NotFoundUserError();
+    }
+    if (session.__typename !== "ReplaySessionHttp") {
+      throw new InvalidInputError("The replay session is not an HTTP session");
+    }
+
+    const entryId =
+      session.activeEntry?.id ?? session.entries.edges.at(-1)?.node.id;
+    if (isAbsent(entryId)) {
+      throw new InvalidInputError("The replay session has no entry to send");
+    }
+
+    // startReplayTask only sends the draft, so the request goes through it.
+    if (isPresent(request)) {
+      await this.graphql.mutation(UpdateReplayEntryDraftDocument, {
+        id: entryId,
+        input: {
+          http: {
+            connection: request.connection,
+            raw: encodeBlob(request.raw),
+            editorState: encodeBlob(request.raw),
+            settings: {
+              placeholders: (request.placeholders ?? []).map(
+                toReplayPlaceholderInput,
+              ),
+            },
+          },
+        },
+      });
+    }
+    await this.updateSettings(session, options);
+
+    const started = await this.graphql.mutation(StartReplayTaskDocument, {
+      sessionId: id as string,
+    });
+    const payload = started.startReplayTask;
+    if (isPresent(payload.error)) {
+      handleGraphQLError(payload.error);
+    }
+    if (isAbsent(payload.task)) {
+      throw new OtherUserError("INTERNAL", "startReplayTask returned no task");
+    }
+    return new ReplayTask(
+      this.graphql,
+      payload.task,
+      this.taskSdk,
+      this.entrySdk,
+    );
+  }
+
+  private async updateSettings(
+    session: ReplaySessionHttpMetaFragment,
+    options: ReplayHttpSendOptions | undefined,
+  ): Promise<void> {
+    const current = session.settings ?? DEFAULT_HTTP_SETTINGS;
+    const connectionClose = options?.connectionClose ?? current.connectionClose;
+    const updateContentLength =
+      options?.updateContentLength ?? current.updateContentLength;
+    if (
+      connectionClose === current.connectionClose &&
+      updateContentLength === current.updateContentLength
+    ) {
+      return;
+    }
+
+    await this.graphql.mutation(UpdateReplaySessionSettingsDocument, {
+      id: session.id,
+      input: {
+        http: {
+          connectionClose,
+          updateContentLength,
+          stripHttp2ConnectionHeaders: current.stripHttp2ConnectionHeaders,
+        },
+      },
     });
   }
 }
 
 /**
- * Replay session.
+ * Fields shared by every kind of replay session.
  */
-export class ReplaySession {
+abstract class ReplaySessionBase {
   readonly id: ID;
   readonly name: string;
   readonly collectionId: ID;
   readonly activeEntryId: ID | undefined;
 
-  private readonly graphql: GraphQLClient;
-  private readonly entrySdk: ReplayEntrySDK;
-
   constructor(
-    graphql: GraphQLClient,
-    fragment: ReplaySessionVersionedFragment,
-    entrySdk?: ReplayEntrySDK,
+    protected readonly graphql: GraphQLClient,
+    protected readonly sessionSdk: ReplaySessionSDK,
+    data: ReplaySessionFields,
   ) {
-    this.graphql = graphql;
-    this.entrySdk = entrySdk ?? new ReplayEntrySDK(graphql);
-
-    switch (fragment.version) {
-      case TransportVersion.V0_59_1: {
-        const data = fragment.data;
-        this.id = data.id;
-        this.name = data.name;
-        this.collectionId = data.collection.id;
-        this.activeEntryId = data.activeEntry?.id ?? undefined;
-        break;
-      }
-    }
-  }
-
-  /**
-   * Set the active entry for this session.
-   */
-  async setActiveEntry(entryId: ID): Promise<ReplaySession> {
-    const result = await this.graphql.mutation(
-      SetActiveReplaySessionEntryDocument,
-      {
-        id: this.id,
-        entryId,
-      },
-    );
-    const session = result.setActiveReplaySessionEntry.session;
-    if (isAbsent(session)) {
-      return this;
-    }
-    return new ReplaySession(
-      this.graphql,
-      versioned(TransportVersion.V0_59_1, session),
-      this.entrySdk,
-    );
-  }
-
-  entries(): ReplaySessionEntriesListBuilder {
-    return new ReplaySessionEntriesListBuilder(this.graphql, this.id);
+    this.id = data.id;
+    this.name = data.name;
+    this.collectionId = data.collection.id;
+    this.activeEntryId = data.activeEntry?.id ?? undefined;
   }
 }
 
-const mapRequestSource = (
-  requestSource: CreateReplaySessionOptions["requestSource"],
-): RequestSourceInput | undefined => {
-  if (requestSource === undefined) {
-    return undefined;
+/**
+ * Replay session that sends HTTP requests.
+ */
+export class ReplaySessionHttp extends ReplaySessionBase {
+  readonly kind: typeof ReplaySessionKind.Http = ReplaySessionKind.Http;
+  /** Undefined until the session saves its own settings */
+  readonly settings: ReplaySessionHttpSettings | undefined;
+
+  constructor(
+    graphql: GraphQLClient,
+    sessionSdk: ReplaySessionSDK,
+    fragment: VersionedOf<{
+      [TransportVersion.V0_59_1]: ReplaySessionHttpMetaFragment;
+    }>,
+  ) {
+    super(graphql, sessionSdk, fragment.data);
+    switch (fragment.version) {
+      case TransportVersion.V0_59_1:
+        this.settings = fragment.data.settings ?? undefined;
+        break;
+    }
   }
-  if ("id" in requestSource) {
-    return { id: requestSource.id };
+
+  entries(): ReplaySessionEntriesListBuilder<typeof ReplaySessionKind.Http> {
+    return new ReplaySessionEntriesListBuilder(
+      this.graphql,
+      this.id,
+      ReplaySessionKind.Http,
+    );
+  }
+
+  /**
+   * Send a request and wait for its response. Without a request, sends what
+   * the session holds, like the Send button in Caido.
+   * The request replaces the session draft, and the options are saved to the
+   * session settings.
+   * @example
+   * const entry = await session.send(
+   *   { raw, connection: { host: "example.com", port: 443, isTLS: true } },
+   *   { updateContentLength: true },
+   * );
+   */
+  async send(
+    request?: ReplayHttpRequestInput,
+    options?: ReplayHttpSendOptions,
+  ): Promise<ReplayEntryHttp> {
+    const task = await this.start(request, options);
+    return task.wait();
+  }
+
+  /**
+   * Start sending a request and return without waiting for the response.
+   */
+  start(
+    request?: ReplayHttpRequestInput,
+    options?: ReplayHttpSendOptions,
+  ): Promise<ReplayTask> {
+    return this.sessionSdk._startHttp(this.id, request, options);
+  }
+}
+
+/**
+ * Replay session that opens a WebSocket.
+ */
+export class ReplaySessionWs extends ReplaySessionBase {
+  readonly kind: typeof ReplaySessionKind.Ws = ReplaySessionKind.Ws;
+
+  constructor(
+    graphql: GraphQLClient,
+    sessionSdk: ReplaySessionSDK,
+    fragment: VersionedOf<{
+      [TransportVersion.V0_59_1]: ReplaySessionWsMetaFragment;
+    }>,
+  ) {
+    super(graphql, sessionSdk, fragment.data);
+  }
+
+  entries(): ReplaySessionEntriesListBuilder<typeof ReplaySessionKind.Ws> {
+    return new ReplaySessionEntriesListBuilder(
+      this.graphql,
+      this.id,
+      ReplaySessionKind.Ws,
+    );
+  }
+}
+
+/**
+ * Replay session that sends several HTTP requests together.
+ */
+export class ReplaySessionPipeline extends ReplaySessionBase {
+  readonly kind: typeof ReplaySessionKind.Pipeline = ReplaySessionKind.Pipeline;
+
+  constructor(
+    graphql: GraphQLClient,
+    sessionSdk: ReplaySessionSDK,
+    fragment: VersionedOf<{
+      [TransportVersion.V0_59_1]: ReplaySessionPipelineMetaFragment;
+    }>,
+  ) {
+    super(graphql, sessionSdk, fragment.data);
+  }
+
+  entries(): ReplaySessionEntriesListBuilder<
+    typeof ReplaySessionKind.Pipeline
+  > {
+    return new ReplaySessionEntriesListBuilder(
+      this.graphql,
+      this.id,
+      ReplaySessionKind.Pipeline,
+    );
+  }
+}
+
+/**
+ * Replay session of a kind this version of the SDK does not know.
+ */
+export class ReplaySessionUnknown extends ReplaySessionBase {
+  readonly kind = "UNKNOWN";
+  /** Name Caido gives this kind of session */
+  readonly typename: string;
+
+  constructor(
+    graphql: GraphQLClient,
+    sessionSdk: ReplaySessionSDK,
+    data: ReplaySessionFields & { __typename: string },
+  ) {
+    super(graphql, sessionSdk, data);
+    this.typename = data.__typename;
+  }
+}
+
+const toReplaySession = (
+  graphql: GraphQLClient,
+  sessionSdk: ReplaySessionSDK,
+  fragment: ReplaySessionVersionedFragment,
+): AnyReplaySession => {
+  switch (fragment.version) {
+    case TransportVersion.V0_59_1: {
+      const data = fragment.data;
+      switch (data.__typename) {
+        case "ReplaySessionHttp":
+          return new ReplaySessionHttp(
+            graphql,
+            sessionSdk,
+            versioned(fragment.version, data),
+          );
+        case "ReplaySessionWs":
+          return new ReplaySessionWs(
+            graphql,
+            sessionSdk,
+            versioned(fragment.version, data),
+          );
+        case "ReplaySessionHttpPipeline":
+          return new ReplaySessionPipeline(
+            graphql,
+            sessionSdk,
+            versioned(fragment.version, data),
+          );
+        default:
+          return new ReplaySessionUnknown(graphql, sessionSdk, data);
+      }
+    }
+  }
+};
+
+const toRequestSourceInput = (
+  source: ReplayRequestSource,
+): RequestSourceInput => {
+  if ("requestId" in source) {
+    return { id: source.requestId };
   }
   return {
     raw: {
-      connectionInfo: requestSource.connection,
-      raw: requestSource.raw,
+      raw: encodeBlob(source.raw),
+      connectionInfo: source.connection,
     },
   };
 };
