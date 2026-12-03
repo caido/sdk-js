@@ -48,6 +48,12 @@ fragment ReplayEntryPipelineFull on ReplayEntryHttpPipeline {
 
 fragment ReplayEntryFull on ReplayEntry {
   __typename
+  id
+  createdAt
+  error
+  session {
+    id
+  }
   ... on ReplayEntryHttp {
     ...ReplayEntryHttpFull
   }
@@ -56,19 +62,6 @@ fragment ReplayEntryFull on ReplayEntry {
   }
   ... on ReplayEntryHttpPipeline {
     ...ReplayEntryPipelineFull
-  }
-}
-
-fragment ReplayEntryHttpDraftFull on ReplayEntryHttpDraft {
-  connection {
-    ...ConnectionInfoFull
-  }
-  editorState
-  raw
-  settings {
-    placeholders {
-      ...ReplayPlaceholderFull
-    }
   }
 }
 
@@ -201,6 +194,15 @@ fragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {
 }
 
 fragment ReplaySessionMeta on ReplaySession {
+  __typename
+  id
+  name
+  collection {
+    id
+  }
+  activeEntry {
+    id
+  }
   ... on ReplaySessionHttp {
     ...ReplaySessionHttpMeta
   }
@@ -304,17 +306,6 @@ query ReplaySessionEntries(
           startCursor
           endCursor
         }
-      }
-    }
-  }
-}
-
-query ReplayEntryHttpDraft($id: ID!) {
-  replayEntry(id: $id, sessionKind: HTTP) {
-    __typename
-    ... on ReplayEntryHttp {
-      draft {
-        ...ReplayEntryHttpDraftFull
       }
     }
   }
@@ -432,14 +423,6 @@ mutation UpdateReplayEntryDraft(
   $input: UpdateReplayEntryDraftInput!
 ) {
   updateReplayEntryDraft(id: $id, input: $input) {
-    entry {
-      id
-    }
-  }
-}
-
-mutation ClearReplayEntryDraft($id: ID!, $kind: ReplaySessionKind!) {
-  clearReplayEntryDraft(id: $id, kind: $kind) {
     entry {
       id
     }

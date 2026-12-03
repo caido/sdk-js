@@ -5,6 +5,7 @@ import type {
   ReplayPreprocessorInput,
 } from "@/graphql/index.js";
 import type { ReplayPlaceholder, ReplayPreprocessor } from "@/types/index.js";
+import { isPresent } from "@/utils/optional.js";
 
 export const mapToReplayPlaceholder = (
   node: ReplayPlaceholderFullFragment,
@@ -12,13 +13,16 @@ export const mapToReplayPlaceholder = (
   return {
     inputRange: { start: node.inputRange.start, end: node.inputRange.end },
     outputRange: { start: node.outputRange.start, end: node.outputRange.end },
-    preprocessors: node.preprocessors.map(mapToReplayPreprocessor),
+    preprocessors: node.preprocessors.flatMap((preprocessor) => {
+      const mapped = mapToReplayPreprocessor(preprocessor);
+      return isPresent(mapped) ? [mapped] : [];
+    }),
   };
 };
 
 const mapToReplayPreprocessor = (
   node: ReplayPreprocessorFullFragment,
-): ReplayPreprocessor => {
+): ReplayPreprocessor | undefined => {
   const options = node.options;
   switch (options.__typename) {
     case "ReplayPrefixPreprocessor":
@@ -35,6 +39,8 @@ const mapToReplayPreprocessor = (
       return { kind: "workflow", workflowId: options.id };
     case "ReplayEnvironmentPreprocessor":
       return { kind: "environment", variableName: options.variableName };
+    default:
+      return undefined;
   }
 };
 

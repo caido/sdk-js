@@ -2,12 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { bytes, createMockReplaySession, instanceRequest } from "./utils.js";
 
-import {
-  ReplayEntryHttpDraftDocument,
-  UpdateReplayEntryDraftDocument,
-  UpdateReplaySessionSettingsDocument,
-} from "@/graphql/index.js";
-import { encodeBlob } from "@/convert/blob.js";
 import { ReplaySessionKind } from "@/types/index.js";
 
 describe("Replay", () => {
@@ -25,45 +19,6 @@ describe("Replay", () => {
     await expect(
       caido.replay.entry.get(entry.id, ReplaySessionKind.Ws),
     ).resolves.toBeUndefined();
-  });
-
-  it("should leave the draft and session settings unchanged after a send", async () => {
-    const session = await createMockReplaySession();
-    const entryId = session.activeEntryId!;
-    const draft = instanceRequest("/health?source=draft");
-    await caido.graphql.mutation(UpdateReplayEntryDraftDocument, {
-      id: entryId,
-      input: {
-        http: {
-          connection: draft.connection,
-          raw: encodeBlob(draft.raw),
-          editorState: encodeBlob(draft.raw),
-          settings: { placeholders: [] },
-        },
-      },
-    });
-    const settings = {
-      connectionClose: true,
-      updateContentLength: true,
-      stripHttp2ConnectionHeaders: true,
-    };
-    await caido.graphql.mutation(UpdateReplaySessionSettingsDocument, {
-      id: session.id,
-      input: { http: settings },
-    });
-
-    await session.send(instanceRequest("/health?source=sdk"), {
-      updateContentLength: false,
-    });
-
-    const result = await caido.graphql.query(ReplayEntryHttpDraftDocument, {
-      id: entryId,
-    });
-    expect(result.replayEntry).toMatchObject({
-      draft: { raw: encodeBlob(draft.raw) },
-    });
-    const updated = await caido.replay.session.get(session.id);
-    expect(updated).toMatchObject({ settings });
   });
 
   it("should create a session of each kind", async () => {
