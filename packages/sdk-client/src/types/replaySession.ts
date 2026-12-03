@@ -176,7 +176,8 @@ export type PipelineStrategyOptions =
  * @category Replay
  */
 export type ReplaySessionPipelineSettings = {
-  strategy: PipelineStrategyOptions;
+  /** Undefined when Caido uses a strategy this version of the SDK does not know */
+  strategy: PipelineStrategyOptions | undefined;
   updateContentLength: boolean;
   stripHttp2ConnectionHeaders: boolean;
 };

@@ -30,6 +30,7 @@ const mapToReplayWsMessageFormat = (
     case "CLOSE":
     case "PING":
     case "PONG":
+    default:
       return undefined;
   }
 };
