@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { bytes, createMockReplaySession, instanceRequest } from "./utils.js";
 
-import { ReplaySessionKind } from "@/types/index.js";
+import {
+  PipelineStrategy,
+  ReplaySessionKind,
+  type ReplayWsMessage,
+  ReplayWsMessageDirection,
+} from "@/types/index.js";
 
 describe("Replay", () => {
   it("should send a request and return its response", async () => {
@@ -32,6 +37,7 @@ describe("Replay", () => {
     });
     const pipeline = await caido.replay.session.create({
       kind: ReplaySessionKind.Pipeline,
+      requests: [instanceRequest("/health")],
     });
 
     await expect(caido.replay.session.get(http.id)).resolves.toMatchObject({
@@ -40,9 +46,77 @@ describe("Replay", () => {
     await expect(caido.replay.session.get(ws.id)).resolves.toMatchObject({
       kind: ReplaySessionKind.Ws,
     });
-    await expect(
-      caido.replay.session.get(pipeline.id),
-    ).resolves.toMatchObject({ kind: ReplaySessionKind.Pipeline });
+    await expect(caido.replay.session.get(pipeline.id)).resolves.toMatchObject({
+      kind: ReplaySessionKind.Pipeline,
+      settings: {
+        strategy: { kind: PipelineStrategy.Sequential, abortOnFailure: false },
+      },
+    });
+  });
+
+  it("should send pipeline requests in order", async () => {
+    const session = await caido.replay.session.create({
+      kind: ReplaySessionKind.Pipeline,
+      requests: [instanceRequest("/health?source=create")],
+    });
+
+    const entry = await session.send([
+      instanceRequest("/health?source=first"),
+      instanceRequest("/health?source=second"),
+    ]);
+
+    expect(entry.httpEntries.map((http) => http.request?.query)).toEqual([
+      "source=first",
+      "source=second",
+    ]);
+    expect(entry.httpEntries.map((http) => http.response?.statusCode)).toEqual([
+      200, 200,
+    ]);
+  });
+
+  it("should exchange messages over a WebSocket", async () => {
+    const session = await caido.replay.session.create({
+      kind: ReplaySessionKind.Ws,
+      request: {
+        raw: [
+          "GET / HTTP/1.1",
+          "Host: echo.websocket.org",
+          "Upgrade: websocket",
+          "Connection: Upgrade",
+          "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
+          "Sec-WebSocket-Version: 13",
+          "",
+          "",
+        ].join("\r\n"),
+        connection: { host: "echo.websocket.org", port: 443, isTLS: true },
+      },
+    });
+
+    const ws = await session.send();
+    await ws.sendMessage("hello");
+    let reply: ReplayWsMessage | undefined;
+    for await (const message of ws.messages()) {
+      if (message.direction === ReplayWsMessageDirection.ToClient) {
+        reply = message;
+        break;
+      }
+    }
+    await ws.close();
+    const entry = await ws.wait();
+
+    expect(reply).toMatchObject({ raw: bytes("hello") });
+    await expect(entry.messages()).resolves.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          direction: ReplayWsMessageDirection.ToServer,
+          raw: bytes("hello"),
+        }),
+        expect.objectContaining({
+          direction: ReplayWsMessageDirection.ToClient,
+          raw: bytes("hello"),
+        }),
+      ]),
+    );
   });
 
   it("should send with the deprecated replay.send", async () => {
