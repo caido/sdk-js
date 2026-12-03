@@ -29,7 +29,8 @@ import {
   AIModelSource,
   type AIProvider,
   AIProviderAPI,
-  type AIProviderAWSAuth,
+  type AIProviderAuth,
+  AIProviderAuthKind,
   type AIProviderDraft,
   AIProviderKind,
   type CreateAIModelOptions,
@@ -84,15 +85,18 @@ export class AIProviderSDK {
    *   kind: AIProviderKind.OpenAI,
    *   alias: "work",
    *   api: AIProviderAPI.OpenAIResponse,
-   *   apiKey: "sk-...",
+   *   auth: { kind: AIProviderAuthKind.ApiKey, apiKey: "sk-..." },
    * });
    */
   async create(options: CreateAIProviderOptions): Promise<AIProvider> {
     const result = await this.graphql.mutation(CreateAIProviderDocument, {
       input: {
         alias: options.alias,
-        auth: toAuthInput(options),
-        configuration: toConfigurationInput(options.kind, options),
+        auth: toAuthInput(options.auth),
+        configuration: toConfigurationInput(options.kind, {
+          ...options,
+          region: toRegion(options.auth),
+        }),
       },
     });
 
@@ -112,7 +116,9 @@ export class AIProviderSDK {
   /**
    * Update an AI provider. Fields left out keep their current value.
    * @example
-   * await client.ai.provider.update(provider.id, { apiKey: "sk-..." });
+   * await client.ai.provider.update(provider.id, {
+   *   auth: { kind: AIProviderAuthKind.ApiKey, apiKey: "sk-..." },
+   * });
    */
   async update(id: ID, options: UpdateAIProviderOptions): Promise<AIProvider> {
     const current = await this.get(id);
@@ -121,21 +127,20 @@ export class AIProviderSDK {
     }
     assertUpdateFits(current, options);
 
+    const region = toRegion(options.auth);
     const changesConfiguration =
-      isPresent(options.api) ||
-      isPresent(options.url) ||
-      isPresent(options.region);
+      isPresent(options.api) || isPresent(options.url) || isPresent(region);
 
     const result = await this.graphql.mutation(UpdateAIProviderDocument, {
       id,
       input: {
         alias: options.alias ?? current.alias,
-        auth: toAuthInput(options),
+        auth: toAuthInput(options.auth),
         configuration: changesConfiguration
           ? toConfigurationInput(current.kind, {
               api: options.api ?? current.api,
               url: options.url ?? current.url,
-              region: options.region ?? current.region,
+              region: region ?? current.region,
             })
           : undefined,
       },
@@ -179,8 +184,11 @@ export class AIProviderSDK {
         ? { id: target }
         : {
             draft: {
-              auth: toAuthInput(target),
-              configuration: toConfigurationInput(target.kind, target),
+              auth: toAuthInput(target.auth),
+              configuration: toConfigurationInput(target.kind, {
+                ...target,
+                region: toRegion(target.auth),
+              }),
             },
           };
 
@@ -307,20 +315,16 @@ const toCustomModel = (
   return model;
 };
 
-const toAuthInput = (credentials: {
-  apiKey?: string;
-  auth?: AIProviderAWSAuth;
-}): AIProviderAuthInput | undefined => {
-  if (isPresent(credentials.apiKey)) {
-    return { apiKey: { apiKey: credentials.apiKey } };
-  }
-
-  const auth = credentials.auth;
+const toAuthInput = (
+  auth: AIProviderAuth | undefined,
+): AIProviderAuthInput | undefined => {
   if (isAbsent(auth)) {
     return undefined;
   }
   switch (auth.kind) {
-    case "aws":
+    case AIProviderAuthKind.ApiKey:
+      return { apiKey: { apiKey: auth.apiKey } };
+    case AIProviderAuthKind.Aws:
       return {
         aws: {
           accessKeyId: auth.accessKeyId,
@@ -328,9 +332,15 @@ const toAuthInput = (credentials: {
           sessionToken: auth.sessionToken,
         },
       };
-    case "awsProfile":
+    case AIProviderAuthKind.AwsProfile:
       return { awsProfile: { profile: auth.profile } };
   }
+};
+
+const toRegion = (auth: AIProviderAuth | undefined): string | undefined => {
+  return isPresent(auth) && auth.kind !== AIProviderAuthKind.ApiKey
+    ? auth.region
+    : undefined;
 };
 
 const toConfigurationInput = (
@@ -414,15 +424,15 @@ const assertUpdateFits = (
   provider: AIProvider,
   options: UpdateAIProviderOptions,
 ): void => {
-  const isBedrock = provider.kind === AIProviderKind.Bedrock;
-  if (isPresent(options.region) && !isBedrock) {
-    throw new InvalidInputError("region only applies to Bedrock providers");
-  }
-  if (isPresent(options.auth) && !isBedrock) {
-    throw new InvalidInputError("auth only applies to Bedrock providers");
-  }
-  if (isPresent(options.apiKey) && isBedrock) {
-    throw new InvalidInputError("Bedrock providers take auth, not apiKey");
+  const takesAwsAuth = provider.kind === AIProviderKind.Bedrock;
+  const isAwsAuth =
+    isPresent(options.auth) && options.auth.kind !== AIProviderAuthKind.ApiKey;
+  if (isPresent(options.auth) && takesAwsAuth !== isAwsAuth) {
+    throw new InvalidInputError(
+      takesAwsAuth
+        ? "Bedrock providers take AWS auth"
+        : "Only Bedrock providers take AWS auth",
+    );
   }
   const takesApi =
     provider.kind === AIProviderKind.OpenAI ||
