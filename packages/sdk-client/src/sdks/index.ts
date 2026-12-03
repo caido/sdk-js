@@ -29,6 +29,7 @@ export {
   ReplaySessionHttp,
   ReplaySessionWs,
   ReplaySessionPipeline,
+  ReplaySessionUnknown,
   ReplaySessionsListBuilder,
   ReplaySessionEntriesListBuilder,
 } from "@/sdks/replaySession.js";
@@ -42,6 +43,7 @@ export {
   ReplayEntryHttp,
   ReplayEntryWs,
   ReplayEntryPipeline,
+  ReplayEntryUnknown,
 } from "@/sdks/replayEntry.js";
 export { DNSUpstreamSDK } from "@/sdks/dnsUpstream.js";
 export { DNSRewriteSDK } from "@/sdks/dnsRewrite.js";

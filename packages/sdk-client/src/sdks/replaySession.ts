@@ -14,25 +14,19 @@ import {
   mapToPipelineStrategy,
   toPipelineStrategyInput,
 } from "@/convert/replayPipeline.js";
-import {
-  mapToReplayPlaceholder,
-  toReplayPlaceholderInput,
-} from "@/convert/replayPlaceholder.js";
+import { toReplayPlaceholderInput } from "@/convert/replayPlaceholder.js";
 import {
   InvalidInputError,
   NotFoundUserError,
   OtherUserError,
 } from "@/errors/index.js";
 import {
-  ClearReplayEntryDraftDocument,
   CreateReplayPipelineSessionDocument,
   CreateReplaySessionDocument,
   DeleteReplaySessionsDocument,
   type GraphQLClient,
   MoveReplaySessionDocument,
   RenameReplaySessionDocument,
-  ReplayEntryHttpDraftDocument,
-  type ReplayEntryHttpDraftFullFragment,
   ReplayEntryHttpPipelineDraftHttpEntryOperationKind,
   ReplaySessionDocument,
   ReplaySessionEntriesDocument,
@@ -46,7 +40,6 @@ import {
   SetActiveReplaySessionEntryDocument,
   StartReplayTaskDocument,
   UpdateReplayEntryDraftDocument,
-  type UpdateReplayEntryHttpDraftInput,
   UpdateReplayPipelineDraftRequestsDocument,
   UpdateReplaySessionSettingsDocument,
 } from "@/graphql/index.js";
@@ -61,8 +54,8 @@ import {
   type ID,
   PipelineStrategy,
   type PipelineStrategyOptions,
+  type ReplayHttpRequestInput,
   type ReplayHttpSendOptions,
-  type ReplayRequestInput,
   type ReplayRequestSource,
   type ReplaySessionHttpSettings,
   ReplaySessionKind,
@@ -82,6 +75,13 @@ type ReplaySessionVersionedFragment = VersionedOf<{
 const DEFAULT_PIPELINE_STRATEGY: PipelineStrategyOptions = {
   kind: PipelineStrategy.Sequential,
   abortOnFailure: false,
+};
+
+type ReplaySessionFields = {
+  id: string;
+  name: string;
+  collection: { id: string };
+  activeEntry?: { id: string } | null;
 };
 
 // Caido sends with these values while a session has never saved its settings.
@@ -387,53 +387,47 @@ export class ReplaySessionSDK {
    * Start sending an HTTP session. Use `ReplaySessionHttp.start()` instead.
    * @internal
    */
-  async startHttp(
+  async _startHttp(
     id: ID,
-    request?: ReplayRequestInput,
+    request?: ReplayHttpRequestInput,
     options?: ReplayHttpSendOptions,
   ): Promise<ReplayTask<typeof ReplaySessionKind.Http>> {
     const session = await this.getSessionToSend(id, "ReplaySessionHttp");
     const entryId = getEntryToSend(session);
 
     // startReplayTask only sends the draft, so the request goes through it.
-    const restoreDraft = isPresent(request)
-      ? await this.replaceDraft(entryId, request)
-      : undefined;
-    const restoreSettings = await this.replaceSettings(session, options);
-
-    try {
-      const task = await this.startTask(id);
-      return new ReplayTask(
-        this.graphql,
-        task,
-        this.taskSdk,
-        this.entrySdk,
-        ReplaySessionKind.Http,
-      );
-    } finally {
-      await restoreDraft?.();
-      await restoreSettings?.();
+    if (isPresent(request)) {
+      await this.updateHttpDraft(entryId, request);
     }
+    await this.updateSettings(session, options);
+
+    const task = await this.startTask(id);
+    return new ReplayTask(
+      this.graphql,
+      task,
+      this.taskSdk,
+      this.entrySdk,
+      ReplaySessionKind.Http,
+    );
   }
 
   /**
    * Open the WebSocket of a session. Use `ReplaySessionWs.send()` instead.
    * @internal
    */
-  async startWs(id: ID, request?: ReplayRequestInput): Promise<ReplayWsTask> {
+  async _startWs(
+    id: ID,
+    request?: ReplayHttpRequestInput,
+  ): Promise<ReplayWsTask> {
     const session = await this.getSessionToSend(id, "ReplaySessionWs");
     const entryId = getEntryToSend(session);
 
-    const restoreDraft = isPresent(request)
-      ? await this.replaceDraft(await this.getWsHttpEntryId(entryId), request)
-      : undefined;
-
-    try {
-      const task = await this.startTask(id);
-      return new ReplayWsTask(this.graphql, task, this.taskSdk, this.entrySdk);
-    } finally {
-      await restoreDraft?.();
+    if (isPresent(request)) {
+      await this.updateHttpDraft(await this.getWsHttpEntryId(entryId), request);
     }
+
+    const task = await this.startTask(id);
+    return new ReplayWsTask(this.graphql, task, this.taskSdk, this.entrySdk);
   }
 
   /**
@@ -441,7 +435,7 @@ export class ReplaySessionSDK {
    * instead.
    * @internal
    */
-  async startPipeline(
+  async _startPipeline(
     id: ID,
     requests?: ReplayRequestSource[],
   ): Promise<ReplayTask<typeof ReplaySessionKind.Pipeline>> {
@@ -533,82 +527,49 @@ export class ReplaySessionSDK {
     });
   }
 
-  private async replaceDraft(
+  private async updateHttpDraft(
     entryId: ID,
-    request: ReplayRequestInput,
-  ): Promise<() => Promise<void>> {
-    const result = await this.graphql.query(ReplayEntryHttpDraftDocument, {
-      id: entryId,
-    });
-    const entry = result.replayEntry;
-    const previous =
-      entry?.__typename === "ReplayEntryHttp" ? entry.draft : undefined;
-
-    await this.updateDraft(entryId, {
-      connection: request.connection,
-      raw: encodeBlob(request.raw),
-      editorState: encodeBlob(request.raw),
-      settings: {
-        placeholders: (request.placeholders ?? []).map(
-          toReplayPlaceholderInput,
-        ),
-      },
-    });
-
-    if (isPresent(previous)) {
-      return () => this.updateDraft(entryId, toDraftInput(previous));
-    }
-    return async () => {
-      await this.graphql.mutation(ClearReplayEntryDraftDocument, {
-        id: entryId,
-        kind: ReplaySessionKind.Http,
-      });
-    };
-  }
-
-  private async updateDraft(
-    entryId: ID,
-    http: UpdateReplayEntryHttpDraftInput,
+    request: ReplayHttpRequestInput,
   ): Promise<void> {
     await this.graphql.mutation(UpdateReplayEntryDraftDocument, {
       id: entryId,
-      input: { http },
+      input: {
+        http: {
+          connection: request.connection,
+          raw: encodeBlob(request.raw),
+          editorState: encodeBlob(request.raw),
+          settings: {
+            placeholders: (request.placeholders ?? []).map(
+              toReplayPlaceholderInput,
+            ),
+          },
+        },
+      },
     });
   }
 
-  private async replaceSettings(
+  private async updateSettings(
     session: ReplaySessionHttpMetaFragment,
     options: ReplayHttpSendOptions | undefined,
-  ): Promise<(() => Promise<void>) | undefined> {
+  ): Promise<void> {
     const current = session.settings ?? DEFAULT_HTTP_SETTINGS;
-    const wanted = {
-      ...current,
-      connectionClose: options?.connectionClose ?? current.connectionClose,
-      updateContentLength:
-        options?.updateContentLength ?? current.updateContentLength,
-    };
+    const connectionClose = options?.connectionClose ?? current.connectionClose;
+    const updateContentLength =
+      options?.updateContentLength ?? current.updateContentLength;
     if (
-      wanted.connectionClose === current.connectionClose &&
-      wanted.updateContentLength === current.updateContentLength
+      connectionClose === current.connectionClose &&
+      updateContentLength === current.updateContentLength
     ) {
-      return undefined;
+      return;
     }
 
-    await this.updateSettings(session.id, wanted);
-    return () => this.updateSettings(session.id, current);
-  }
-
-  private async updateSettings(
-    id: ID,
-    settings: ReplaySessionHttpSettings,
-  ): Promise<void> {
     await this.graphql.mutation(UpdateReplaySessionSettingsDocument, {
-      id: id as string,
+      id: session.id,
       input: {
         http: {
-          connectionClose: settings.connectionClose,
-          updateContentLength: settings.updateContentLength,
-          stripHttp2ConnectionHeaders: settings.stripHttp2ConnectionHeaders,
+          connectionClose,
+          updateContentLength,
+          stripHttp2ConnectionHeaders: current.stripHttp2ConnectionHeaders,
         },
       },
     });
@@ -627,10 +588,7 @@ abstract class ReplaySessionBase {
   constructor(
     protected readonly graphql: GraphQLClient,
     protected readonly sessionSdk: ReplaySessionSDK,
-    data:
-      | ReplaySessionHttpMetaFragment
-      | ReplaySessionWsMetaFragment
-      | ReplaySessionPipelineMetaFragment,
+    data: ReplaySessionFields,
   ) {
     this.id = data.id;
     this.name = data.name;
@@ -673,7 +631,8 @@ export class ReplaySessionHttp extends ReplaySessionBase {
   /**
    * Send a request and wait for its response. Without a request, sends what
    * the session holds, like the Send button in Caido.
-   * The session draft and settings keep their values.
+   * The request replaces the session draft, and the options are saved to the
+   * session settings.
    * @example
    * const entry = await session.send(
    *   { raw, connection: { host: "example.com", port: 443, isTLS: true } },
@@ -681,7 +640,7 @@ export class ReplaySessionHttp extends ReplaySessionBase {
    * );
    */
   async send(
-    request?: ReplayRequestInput,
+    request?: ReplayHttpRequestInput,
     options?: ReplayHttpSendOptions,
   ): Promise<ReplayEntryHttp> {
     const task = await this.start(request, options);
@@ -692,10 +651,10 @@ export class ReplaySessionHttp extends ReplaySessionBase {
    * Start sending a request and return without waiting for the response.
    */
   start(
-    request?: ReplayRequestInput,
+    request?: ReplayHttpRequestInput,
     options?: ReplayHttpSendOptions,
   ): Promise<ReplayTask<typeof ReplaySessionKind.Http>> {
-    return this.sessionSdk.startHttp(this.id, request, options);
+    return this.sessionSdk._startHttp(this.id, request, options);
   }
 }
 
@@ -725,7 +684,7 @@ export class ReplaySessionWs extends ReplaySessionBase {
 
   /**
    * Open the WebSocket. Without a request, opens it with the upgrade request
-   * the session holds. The session draft keeps its value.
+   * the session holds. A request replaces the session draft.
    * @example
    * const ws = await session.send();
    * await ws.sendMessage("hello");
@@ -734,8 +693,8 @@ export class ReplaySessionWs extends ReplaySessionBase {
    * }
    * await ws.close();
    */
-  send(request?: ReplayRequestInput): Promise<ReplayWsTask> {
-    return this.sessionSdk.startWs(this.id, request);
+  send(request?: ReplayHttpRequestInput): Promise<ReplayWsTask> {
+    return this.sessionSdk._startWs(this.id, request);
   }
 }
 
@@ -799,7 +758,25 @@ export class ReplaySessionPipeline extends ReplaySessionBase {
   start(
     requests?: ReplayRequestSource[],
   ): Promise<ReplayTask<typeof ReplaySessionKind.Pipeline>> {
-    return this.sessionSdk.startPipeline(this.id, requests);
+    return this.sessionSdk._startPipeline(this.id, requests);
+  }
+}
+
+/**
+ * Replay session of a kind this version of the SDK does not know.
+ */
+export class ReplaySessionUnknown extends ReplaySessionBase {
+  readonly kind = "UNKNOWN";
+  /** Name Caido gives this kind of session */
+  readonly typename: string;
+
+  constructor(
+    graphql: GraphQLClient,
+    sessionSdk: ReplaySessionSDK,
+    data: ReplaySessionFields & { __typename: string },
+  ) {
+    super(graphql, sessionSdk, data);
+    this.typename = data.__typename;
   }
 }
 
@@ -830,6 +807,8 @@ const toReplaySession = (
             sessionSdk,
             versioned(fragment.version, data),
           );
+        default:
+          return new ReplaySessionUnknown(graphql, sessionSdk, data);
       }
     }
   }
@@ -860,26 +839,6 @@ const toRequestSourceInput = (
     raw: {
       raw: encodeBlob(source.raw),
       connectionInfo: source.connection,
-    },
-  };
-};
-
-const toDraftInput = (
-  draft: ReplayEntryHttpDraftFullFragment,
-): UpdateReplayEntryHttpDraftInput => {
-  return {
-    connection: {
-      host: draft.connection.host,
-      port: draft.connection.port,
-      isTLS: draft.connection.isTLS,
-      SNI: draft.connection.SNI ?? undefined,
-    },
-    raw: draft.raw,
-    editorState: draft.editorState,
-    settings: {
-      placeholders: draft.settings.placeholders.map((placeholder) =>
-        toReplayPlaceholderInput(mapToReplayPlaceholder(placeholder)),
-      ),
     },
   };
 };
