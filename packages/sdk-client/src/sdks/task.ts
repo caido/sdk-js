@@ -2,9 +2,8 @@ import { type ReplayEntryOfKind, type ReplayEntrySDK } from "./replayEntry.js";
 
 import { encodeBlob } from "@/convert/blob.js";
 import { mapToReplayWsMessage } from "@/convert/replayWs.js";
-import { OtherUserError } from "@/errors/index.js";
+import { NotFoundUserError, OtherUserError } from "@/errors/index.js";
 import type {
-  CreatedReplayWsMessageSubscription,
   FinishedTaskSubscription,
   GraphQLClient,
   ReplayTaskMetaFragment,
@@ -16,7 +15,6 @@ import {
   CreatedReplayWsMessageDocument,
   FinishedTaskDocument,
   ReplayEntryWsStreamDocument,
-  ReplayWsStreamMessagesDocument,
   SendReplayWsMessageDocument,
   StopReplayWsTasksDocument,
   TasksDocument,
@@ -117,7 +115,20 @@ type ReplayTaskEnd =
   | { kind: "Finished"; status: TaskStatus }
   | { kind: "Ended" };
 
-type StreamPosition = { streamId?: ID; cursor?: string };
+// StreamQL has no stream ID field, so the stream is matched after filtering.
+const REPLAY_STREAMS_FILTER = { code: 'stream.source.eq:"replay"' };
+
+function* takeUnseen(
+  messages: ReplayWsMessage[],
+  yielded: Set<ID>,
+): Iterable<ReplayWsMessage> {
+  for (const message of messages) {
+    if (!yielded.has(message.id)) {
+      yielded.add(message.id);
+      yield message;
+    }
+  }
+}
 
 /**
  * A running replay send.
@@ -128,7 +139,7 @@ export class ReplayTask<
   readonly replayEntryId: ID;
 
   private readonly taskSdk: TaskSDK;
-  private readonly entrySdk: ReplayEntrySDK;
+  protected readonly entrySdk: ReplayEntrySDK;
   private readonly kind: K;
   private result: Promise<ReplayEntryOfKind<K>> | undefined;
   private outcome: ReplayTaskOutcome | undefined;
@@ -246,7 +257,7 @@ export class ReplayWsTask extends ReplayTask<typeof ReplaySessionKind.Ws> {
       task: this.id,
       input: {
         ws: {
-          data: encodeBlob(isText ? new TextEncoder().encode(data) : data),
+          data: encodeBlob(data),
           direction: ReplayWsMessageDirection.ToServer,
           format: isText
             ? ReplayWsMessageFormat.Text
@@ -280,76 +291,53 @@ export class ReplayWsTask extends ReplayTask<typeof ReplaySessionKind.Ws> {
    */
   async *messages(): AsyncIterable<ReplayWsMessage> {
     const created = this.graphql
-      .subscribe(CreatedReplayWsMessageDocument)
+      .subscribe(CreatedReplayWsMessageDocument, {
+        filter: REPLAY_STREAMS_FILTER,
+      })
       [Symbol.asyncIterator]();
-    const position: StreamPosition = {};
+    // Settles on any outcome so an early `break` leaves no unhandled rejection.
+    const ended = this.wait().then(
+      () => undefined,
+      () => undefined,
+    );
+    const yielded = new Set<ID>();
     try {
-      let next = created.next();
-      let closed = false;
-      for (;;) {
-        yield* this.readMessagesAfter(position);
-        if (closed) {
-          return;
-        }
+      yield* takeUnseen(await this.getMessages(), yielded);
 
-        // Read again on a message of this stream, or after a short wait to
-        // notice a closed WebSocket.
-        for (;;) {
-          const event = await Promise.race([
-            next,
-            sleep(RUNNING_CHECK_INTERVAL_MS).then(() => undefined),
-          ]);
-          if (isAbsent(event)) {
-            closed = !(await this.isRunning());
-            break;
-          }
-          if (event.done === true) {
-            throw new OtherUserError(
-              "INTERNAL",
-              "Replay WebSocket subscription ended",
-            );
-          }
-          next = created.next();
-          const eventStreamId =
-            event.value.createdStreamWsMessage.messageEdge.node.stream.id;
-          if (
-            isAbsent(position.streamId) ||
-            eventStreamId === position.streamId
-          ) {
-            break;
-          }
+      let streamId: ID | undefined;
+      let next = created.next();
+      for (;;) {
+        const event = await Promise.race([next, ended]);
+        if (isAbsent(event) || event.done === true) {
+          break;
+        }
+        next = created.next();
+
+        const node = event.value.createdStreamWsMessage.messageEdge.node;
+        streamId ??= await this.getStreamId();
+        const message = mapToReplayWsMessage(node);
+        if (node.stream.id === streamId && isPresent(message)) {
+          yield* takeUnseen([message], yielded);
         }
       }
+
+      // Messages stored while the WebSocket was closing can arrive after it
+      // ended.
+      yield* takeUnseen(await this.getMessages(), yielded);
     } finally {
       await created.return?.();
     }
   }
 
-  // Caido creates the stream with the first message, so its ID is looked up
-  // until it exists.
-  private async *readMessagesAfter(
-    position: StreamPosition,
-  ): AsyncIterable<ReplayWsMessage> {
-    position.streamId ??= await this.getStreamId();
-    if (isAbsent(position.streamId)) {
-      return;
+  private async getMessages(): Promise<ReplayWsMessage[]> {
+    const entry = await this.entrySdk.get(
+      this.replayEntryId,
+      ReplaySessionKind.Ws,
+    );
+    if (isAbsent(entry)) {
+      throw new NotFoundUserError();
     }
-    for (;;) {
-      const result = await this.graphql.query(ReplayWsStreamMessagesDocument, {
-        streamId: position.streamId,
-        after: position.cursor,
-      });
-      for (const edge of result.streamWsMessages.edges) {
-        position.cursor = edge.cursor;
-        const message = mapToReplayWsMessage(edge.node);
-        if (isPresent(message)) {
-          yield message;
-        }
-      }
-      if (!result.streamWsMessages.pageInfo.hasNextPage) {
-        return;
-      }
-    }
+    return entry.messages();
   }
 
   private async getStreamId(): Promise<ID | undefined> {

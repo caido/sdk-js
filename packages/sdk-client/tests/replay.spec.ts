@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { bytes, createMockReplaySession, instanceRequest } from "./utils.js";
+import {
+  bytes,
+  createMockReplaySession,
+  instanceRequest,
+  openEchoWs,
+} from "./utils.js";
 
 import {
   PipelineStrategy,
@@ -8,6 +13,14 @@ import {
   type ReplayWsMessage,
   ReplayWsMessageDirection,
 } from "@/types/index.js";
+
+const collect = async <T>(iterable: AsyncIterable<T>): Promise<T[]> => {
+  const items: T[] = [];
+  for await (const item of iterable) {
+    items.push(item);
+  }
+  return items;
+};
 
 describe("Replay", () => {
   it("should send a request and return its response", async () => {
@@ -75,24 +88,7 @@ describe("Replay", () => {
   });
 
   it("should exchange messages over a WebSocket", async () => {
-    const session = await caido.replay.session.create({
-      kind: ReplaySessionKind.Ws,
-      request: {
-        raw: [
-          "GET / HTTP/1.1",
-          "Host: echo.websocket.org",
-          "Upgrade: websocket",
-          "Connection: Upgrade",
-          "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
-          "Sec-WebSocket-Version: 13",
-          "",
-          "",
-        ].join("\r\n"),
-        connection: { host: "echo.websocket.org", port: 443, isTLS: true },
-      },
-    });
-
-    const ws = await session.send();
+    const ws = await openEchoWs();
     await ws.sendMessage("hello");
     let reply: ReplayWsMessage | undefined;
     for await (const message of ws.messages()) {
@@ -117,6 +113,55 @@ describe("Replay", () => {
         }),
       ]),
     );
+  });
+
+  it("should end WebSocket messages once the WebSocket closes", async () => {
+    const ws = await openEchoWs();
+    const collected = collect(ws.messages());
+
+    await ws.sendMessage("héllo 😀");
+    await ws.close();
+
+    await expect(collected).resolves.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          direction: ReplayWsMessageDirection.ToServer,
+          raw: bytes("héllo 😀"),
+        }),
+      ]),
+    );
+  });
+
+  it("should only yield the messages of its own WebSocket", async () => {
+    const first = await openEchoWs();
+    const second = await openEchoWs();
+    const collected = collect(first.messages());
+
+    await first.sendMessage("first");
+    await second.sendMessage("second");
+    await second.close();
+    await first.close();
+
+    const raws = (await collected).map((message) => message.raw);
+    expect(raws).toContainEqual(bytes("first"));
+    expect(raws).not.toContainEqual(bytes("second"));
+  });
+
+  it("should send a request given as bytes larger than 150 KB", async () => {
+    const session = await createMockReplaySession();
+    const { connection } = instanceRequest("/health");
+    const body = "a".repeat(500_000);
+    const raw = [
+      "POST /health HTTP/1.1",
+      `Host: ${connection.host}:${connection.port}`,
+      `Content-Length: ${body.length}`,
+      "",
+      body,
+    ].join("\r\n");
+
+    const entry = await session.send({ raw: bytes(raw), connection });
+
+    expect(entry.request?.path).toBe("/health");
   });
 
   it("should send with the deprecated replay.send", async () => {

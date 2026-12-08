@@ -249,7 +249,6 @@ export class ReplaySessionSDK {
   async create(
     options: CreateReplaySessionPipelineOptions,
   ): Promise<ReplaySessionPipeline>;
-  async create(options: CreateReplaySessionOptions): Promise<AnyReplaySession>;
   async create(options: CreateReplaySessionOptions): Promise<AnyReplaySession> {
     switch (options.kind) {
       case ReplaySessionKind.Http:

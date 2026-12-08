@@ -215,15 +215,6 @@ fragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {
 }
 
 fragment ReplaySessionMeta on ReplaySession {
-  __typename
-  id
-  name
-  collection {
-    id
-  }
-  activeEntry {
-    id
-  }
   ... on ReplaySessionHttp {
     ...ReplaySessionHttpMeta
   }
@@ -555,32 +546,11 @@ query ReplayEntryWsStream($id: ID!) {
   }
 }
 
-query ReplayWsStreamMessages($streamId: ID!, $after: String) {
-  streamWsMessages(
-    streamId: $streamId
-    after: $after
-    first: 100
-    order: { by: ID, ordering: ASC }
-  ) {
-    edges {
-      cursor
-      node {
-        ...ReplayWsMessageFull
-      }
-    }
-    pageInfo {
-      hasNextPage
-    }
-  }
-}
-
-subscription CreatedReplayWsMessage {
-  createdStreamWsMessage {
+subscription CreatedReplayWsMessage($filter: StreamQLInput) {
+  createdStreamWsMessage(filter: $filter) {
     messageEdge {
       node {
-        stream {
-          id
-        }
+        ...ReplayWsMessageFull
       }
     }
   }

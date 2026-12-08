@@ -212,10 +212,11 @@ export type ReplayEntryPipelineFullFragment = {
 
 export type ReplayEntryFull_ReplayEntryHttp_Fragment = {
   __typename: "ReplayEntryHttp";
+  id: string;
   createdAt: string;
   error?: string | undefined | null;
-  id: string;
   raw?: string;
+  session: { id: string } | { id: string } | { id: string };
   connection: {
     __typename: "ConnectionInfo";
     host: string;
@@ -249,7 +250,6 @@ export type ReplayEntryFull_ReplayEntryHttp_Fragment = {
       }
     | undefined
     | null;
-  session: { id: string } | { id: string } | { id: string };
   settings: {
     placeholders: Array<{
       __typename: "ReplayPlaceholder";
@@ -277,9 +277,10 @@ export type ReplayEntryFull_ReplayEntryHttp_Fragment = {
 
 export type ReplayEntryFull_ReplayEntryHttpPipeline_Fragment = {
   __typename: "ReplayEntryHttpPipeline";
+  id: string;
   createdAt: string;
   error?: string | undefined | null;
-  id: string;
+  session: { id: string } | { id: string } | { id: string };
   httpEntries: Array<{
     __typename: "ReplayEntryHttp";
     createdAt: string;
@@ -344,14 +345,14 @@ export type ReplayEntryFull_ReplayEntryHttpPipeline_Fragment = {
       }>;
     };
   }>;
-  session: { id: string } | { id: string } | { id: string };
 };
 
 export type ReplayEntryFull_ReplayEntryWs_Fragment = {
   __typename: "ReplayEntryWs";
+  id: string;
   createdAt: string;
   error?: string | undefined | null;
-  id: string;
+  session: { id: string } | { id: string } | { id: string };
   http: {
     __typename: "ReplayEntryHttp";
     createdAt: string;
@@ -416,7 +417,6 @@ export type ReplayEntryFull_ReplayEntryWs_Fragment = {
       }>;
     };
   };
-  session: { id: string } | { id: string } | { id: string };
 };
 
 export type ReplayEntryFullFragment =
@@ -678,10 +678,11 @@ export type ReplayEntryQuery = {
   replayEntry?:
     | {
         __typename: "ReplayEntryHttp";
+        id: string;
         createdAt: string;
         error?: string | undefined | null;
-        id: string;
         raw?: string;
+        session: { id: string } | { id: string } | { id: string };
         connection: {
           __typename: "ConnectionInfo";
           host: string;
@@ -715,7 +716,6 @@ export type ReplayEntryQuery = {
             }
           | undefined
           | null;
-        session: { id: string } | { id: string } | { id: string };
         settings: {
           placeholders: Array<{
             __typename: "ReplayPlaceholder";
@@ -742,9 +742,10 @@ export type ReplayEntryQuery = {
       }
     | {
         __typename: "ReplayEntryHttpPipeline";
+        id: string;
         createdAt: string;
         error?: string | undefined | null;
-        id: string;
+        session: { id: string } | { id: string } | { id: string };
         httpEntries: Array<{
           __typename: "ReplayEntryHttp";
           createdAt: string;
@@ -809,13 +810,13 @@ export type ReplayEntryQuery = {
             }>;
           };
         }>;
-        session: { id: string } | { id: string } | { id: string };
       }
     | {
         __typename: "ReplayEntryWs";
+        id: string;
         createdAt: string;
         error?: string | undefined | null;
-        id: string;
+        session: { id: string } | { id: string } | { id: string };
         http: {
           __typename: "ReplayEntryHttp";
           createdAt: string;
@@ -880,7 +881,6 @@ export type ReplayEntryQuery = {
             }>;
           };
         };
-        session: { id: string } | { id: string } | { id: string };
       }
     | undefined
     | null;
@@ -1009,10 +1009,11 @@ export type ReplaySessionEntriesQuery = {
             node:
               | {
                   __typename: "ReplayEntryHttp";
+                  id: string;
                   createdAt: string;
                   error?: string | undefined | null;
-                  id: string;
                   raw?: string;
+                  session: { id: string } | { id: string } | { id: string };
                   connection: {
                     __typename: "ConnectionInfo";
                     host: string;
@@ -1049,7 +1050,6 @@ export type ReplaySessionEntriesQuery = {
                       }
                     | undefined
                     | null;
-                  session: { id: string } | { id: string } | { id: string };
                   settings: {
                     placeholders: Array<{
                       __typename: "ReplayPlaceholder";
@@ -1085,9 +1085,10 @@ export type ReplaySessionEntriesQuery = {
                 }
               | {
                   __typename: "ReplayEntryHttpPipeline";
+                  id: string;
                   createdAt: string;
                   error?: string | undefined | null;
-                  id: string;
+                  session: { id: string } | { id: string } | { id: string };
                   httpEntries: Array<{
                     __typename: "ReplayEntryHttp";
                     createdAt: string;
@@ -1164,13 +1165,13 @@ export type ReplaySessionEntriesQuery = {
                       }>;
                     };
                   }>;
-                  session: { id: string } | { id: string } | { id: string };
                 }
               | {
                   __typename: "ReplayEntryWs";
+                  id: string;
                   createdAt: string;
                   error?: string | undefined | null;
-                  id: string;
+                  session: { id: string } | { id: string } | { id: string };
                   http: {
                     __typename: "ReplayEntryHttp";
                     createdAt: string;
@@ -1247,7 +1248,6 @@ export type ReplaySessionEntriesQuery = {
                       }>;
                     };
                   };
-                  session: { id: string } | { id: string } | { id: string };
                 };
           }>;
           pageInfo: {
@@ -1266,10 +1266,11 @@ export type ReplaySessionEntriesQuery = {
             node:
               | {
                   __typename: "ReplayEntryHttp";
+                  id: string;
                   createdAt: string;
                   error?: string | undefined | null;
-                  id: string;
                   raw?: string;
+                  session: { id: string } | { id: string } | { id: string };
                   connection: {
                     __typename: "ConnectionInfo";
                     host: string;
@@ -1306,7 +1307,6 @@ export type ReplaySessionEntriesQuery = {
                       }
                     | undefined
                     | null;
-                  session: { id: string } | { id: string } | { id: string };
                   settings: {
                     placeholders: Array<{
                       __typename: "ReplayPlaceholder";
@@ -1342,9 +1342,10 @@ export type ReplaySessionEntriesQuery = {
                 }
               | {
                   __typename: "ReplayEntryHttpPipeline";
+                  id: string;
                   createdAt: string;
                   error?: string | undefined | null;
-                  id: string;
+                  session: { id: string } | { id: string } | { id: string };
                   httpEntries: Array<{
                     __typename: "ReplayEntryHttp";
                     createdAt: string;
@@ -1421,13 +1422,13 @@ export type ReplaySessionEntriesQuery = {
                       }>;
                     };
                   }>;
-                  session: { id: string } | { id: string } | { id: string };
                 }
               | {
                   __typename: "ReplayEntryWs";
+                  id: string;
                   createdAt: string;
                   error?: string | undefined | null;
-                  id: string;
+                  session: { id: string } | { id: string } | { id: string };
                   http: {
                     __typename: "ReplayEntryHttp";
                     createdAt: string;
@@ -1504,7 +1505,6 @@ export type ReplaySessionEntriesQuery = {
                       }>;
                     };
                   };
-                  session: { id: string } | { id: string } | { id: string };
                 };
           }>;
           pageInfo: {
@@ -1523,10 +1523,11 @@ export type ReplaySessionEntriesQuery = {
             node:
               | {
                   __typename: "ReplayEntryHttp";
+                  id: string;
                   createdAt: string;
                   error?: string | undefined | null;
-                  id: string;
                   raw?: string;
+                  session: { id: string } | { id: string } | { id: string };
                   connection: {
                     __typename: "ConnectionInfo";
                     host: string;
@@ -1563,7 +1564,6 @@ export type ReplaySessionEntriesQuery = {
                       }
                     | undefined
                     | null;
-                  session: { id: string } | { id: string } | { id: string };
                   settings: {
                     placeholders: Array<{
                       __typename: "ReplayPlaceholder";
@@ -1599,9 +1599,10 @@ export type ReplaySessionEntriesQuery = {
                 }
               | {
                   __typename: "ReplayEntryHttpPipeline";
+                  id: string;
                   createdAt: string;
                   error?: string | undefined | null;
-                  id: string;
+                  session: { id: string } | { id: string } | { id: string };
                   httpEntries: Array<{
                     __typename: "ReplayEntryHttp";
                     createdAt: string;
@@ -1678,13 +1679,13 @@ export type ReplaySessionEntriesQuery = {
                       }>;
                     };
                   }>;
-                  session: { id: string } | { id: string } | { id: string };
                 }
               | {
                   __typename: "ReplayEntryWs";
+                  id: string;
                   createdAt: string;
                   error?: string | undefined | null;
-                  id: string;
+                  session: { id: string } | { id: string } | { id: string };
                   http: {
                     __typename: "ReplayEntryHttp";
                     createdAt: string;
@@ -1761,7 +1762,6 @@ export type ReplaySessionEntriesQuery = {
                       }>;
                     };
                   };
-                  session: { id: string } | { id: string } | { id: string };
                 };
           }>;
           pageInfo: {
@@ -2495,15 +2495,13 @@ export type ReplayEntryWsStreamQuery = {
     | null;
 };
 
-export type ReplayWsStreamMessagesQueryVariables = Types.Exact<{
-  streamId: Types.Scalars["ID"]["input"];
-  after?: Types.InputMaybe<Types.Scalars["String"]["input"]>;
+export type CreatedReplayWsMessageSubscriptionVariables = Types.Exact<{
+  filter?: Types.InputMaybe<Types.StreamQLInput>;
 }>;
 
-export type ReplayWsStreamMessagesQuery = {
-  streamWsMessages: {
-    edges: Array<{
-      cursor: string;
+export type CreatedReplayWsMessageSubscription = {
+  createdStreamWsMessage: {
+    messageEdge: {
       node: {
         id: string;
         head: {
@@ -2514,17 +2512,8 @@ export type ReplayWsStreamMessagesQuery = {
         };
         stream: { id: string };
       };
-    }>;
-    pageInfo: { hasNextPage: boolean };
+    };
   };
-};
-
-export type CreatedReplayWsMessageSubscriptionVariables = Types.Exact<{
-  [key: string]: never;
-}>;
-
-export type CreatedReplayWsMessageSubscription = {
-  createdStreamWsMessage: { messageEdge: { node: { stream: { id: string } } } };
 };
 
 export type SendReplayWsMessageMutationVariables = Types.Exact<{
@@ -4722,6 +4711,19 @@ export const ReplayEntryFullFragmentDoc = {
         kind: "SelectionSet",
         selections: [
           { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "createdAt" } },
+          { kind: "Field", name: { kind: "Name", value: "error" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "session" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
           {
             kind: "InlineFragment",
             typeCondition: {
@@ -6934,6 +6936,19 @@ export const ReplayEntryDocument = {
         kind: "SelectionSet",
         selections: [
           { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "createdAt" } },
+          { kind: "Field", name: { kind: "Name", value: "error" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "session" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
           {
             kind: "InlineFragment",
             typeCondition: {
@@ -8579,6 +8594,19 @@ export const ReplaySessionEntriesDocument = {
         kind: "SelectionSet",
         selections: [
           { kind: "Field", name: { kind: "Name", value: "__typename" } },
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "createdAt" } },
+          { kind: "Field", name: { kind: "Name", value: "error" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "session" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+              ],
+            },
+          },
           {
             kind: "InlineFragment",
             typeCondition: {
@@ -13004,32 +13032,24 @@ export const ReplayEntryWsStreamDocument = {
   ReplayEntryWsStreamQuery,
   ReplayEntryWsStreamQueryVariables
 >;
-export const ReplayWsStreamMessagesDocument = {
+export const CreatedReplayWsMessageDocument = {
   kind: "Document",
   definitions: [
     {
       kind: "OperationDefinition",
-      operation: "query",
-      name: { kind: "Name", value: "ReplayWsStreamMessages" },
+      operation: "subscription",
+      name: { kind: "Name", value: "CreatedReplayWsMessage" },
       variableDefinitions: [
         {
           kind: "VariableDefinition",
           variable: {
             kind: "Variable",
-            name: { kind: "Name", value: "streamId" },
+            name: { kind: "Name", value: "filter" },
           },
           type: {
-            kind: "NonNullType",
-            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+            kind: "NamedType",
+            name: { kind: "Name", value: "StreamQLInput" },
           },
-        },
-        {
-          kind: "VariableDefinition",
-          variable: {
-            kind: "Variable",
-            name: { kind: "Name", value: "after" },
-          },
-          type: { kind: "NamedType", name: { kind: "Name", value: "String" } },
         },
       ],
       selectionSet: {
@@ -13037,46 +13057,14 @@ export const ReplayWsStreamMessagesDocument = {
         selections: [
           {
             kind: "Field",
-            name: { kind: "Name", value: "streamWsMessages" },
+            name: { kind: "Name", value: "createdStreamWsMessage" },
             arguments: [
               {
                 kind: "Argument",
-                name: { kind: "Name", value: "streamId" },
+                name: { kind: "Name", value: "filter" },
                 value: {
                   kind: "Variable",
-                  name: { kind: "Name", value: "streamId" },
-                },
-              },
-              {
-                kind: "Argument",
-                name: { kind: "Name", value: "after" },
-                value: {
-                  kind: "Variable",
-                  name: { kind: "Name", value: "after" },
-                },
-              },
-              {
-                kind: "Argument",
-                name: { kind: "Name", value: "first" },
-                value: { kind: "IntValue", value: "100" },
-              },
-              {
-                kind: "Argument",
-                name: { kind: "Name", value: "order" },
-                value: {
-                  kind: "ObjectValue",
-                  fields: [
-                    {
-                      kind: "ObjectField",
-                      name: { kind: "Name", value: "by" },
-                      value: { kind: "EnumValue", value: "ID" },
-                    },
-                    {
-                      kind: "ObjectField",
-                      name: { kind: "Name", value: "ordering" },
-                      value: { kind: "EnumValue", value: "ASC" },
-                    },
-                  ],
+                  name: { kind: "Name", value: "filter" },
                 },
               },
             ],
@@ -13085,14 +13073,10 @@ export const ReplayWsStreamMessagesDocument = {
               selections: [
                 {
                   kind: "Field",
-                  name: { kind: "Name", value: "edges" },
+                  name: { kind: "Name", value: "messageEdge" },
                   selectionSet: {
                     kind: "SelectionSet",
                     selections: [
-                      {
-                        kind: "Field",
-                        name: { kind: "Name", value: "cursor" },
-                      },
                       {
                         kind: "Field",
                         name: { kind: "Name", value: "node" },
@@ -13108,19 +13092,6 @@ export const ReplayWsStreamMessagesDocument = {
                             },
                           ],
                         },
-                      },
-                    ],
-                  },
-                },
-                {
-                  kind: "Field",
-                  name: { kind: "Name", value: "pageInfo" },
-                  selectionSet: {
-                    kind: "SelectionSet",
-                    selections: [
-                      {
-                        kind: "Field",
-                        name: { kind: "Name", value: "hasNextPage" },
                       },
                     ],
                   },
@@ -13162,64 +13133,6 @@ export const ReplayWsStreamMessagesDocument = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "id" } },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  ReplayWsStreamMessagesQuery,
-  ReplayWsStreamMessagesQueryVariables
->;
-export const CreatedReplayWsMessageDocument = {
-  kind: "Document",
-  definitions: [
-    {
-      kind: "OperationDefinition",
-      operation: "subscription",
-      name: { kind: "Name", value: "CreatedReplayWsMessage" },
-      selectionSet: {
-        kind: "SelectionSet",
-        selections: [
-          {
-            kind: "Field",
-            name: { kind: "Name", value: "createdStreamWsMessage" },
-            selectionSet: {
-              kind: "SelectionSet",
-              selections: [
-                {
-                  kind: "Field",
-                  name: { kind: "Name", value: "messageEdge" },
-                  selectionSet: {
-                    kind: "SelectionSet",
-                    selections: [
-                      {
-                        kind: "Field",
-                        name: { kind: "Name", value: "node" },
-                        selectionSet: {
-                          kind: "SelectionSet",
-                          selections: [
-                            {
-                              kind: "Field",
-                              name: { kind: "Name", value: "stream" },
-                              selectionSet: {
-                                kind: "SelectionSet",
-                                selections: [
-                                  {
-                                    kind: "Field",
-                                    name: { kind: "Name", value: "id" },
-                                  },
-                                ],
-                              },
-                            },
-                          ],
-                        },
-                      },
-                    ],
-                  },
-                },
               ],
             },
           },
