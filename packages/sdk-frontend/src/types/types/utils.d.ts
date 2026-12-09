@@ -108,11 +108,20 @@ export type Selection<TId> = {
 export type AddIndicatorOptions = {
     icon: Icon;
     description: string;
+    /**
+     * CSS color applied to the indicator icon, e.g. `"#22c55e"` or `"var(--my-color)"`.
+     * Defaults to the theme's text color.
+     */
+    color?: string;
 };
 /**
  * Providing operations that can be performed on a item indicator.
  * @category Utils
  */
-export type Indicator = {
+export type Indicator<T extends AddIndicatorOptions = AddIndicatorOptions> = {
     remove: () => void;
+    /**
+     * Merges the given options into the indicator, keeping its position.
+     */
+    update: (options: Partial<T>) => void;
 };

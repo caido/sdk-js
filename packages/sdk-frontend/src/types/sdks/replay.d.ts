@@ -282,26 +282,27 @@ export type ReplaySDK = {
      * Indicators are displayed next to the session name in the collections tree.
      * @param sessionId The ID of the session to add the indicator to.
      * @param indicator The indicator configuration.
-     * @returns A handle object with a `remove` method to remove the indicator.
+     * @returns A handle object with `update` and `remove` methods.
      * @example
      *
      * const indicator = sdk.replay.addSessionIndicator(sessionId, {
      *   icon: "fas fa-triangle-exclamation",
      *   description: "Security warning",
+     *   color: "#f59e0b",
      *   showTabIcon: true,
      * });
      *
-     * // Later, remove the indicator
+     * indicator.update({ color: "#ef4444", description: "Critical" });
      * indicator.remove();
      *
      */
-    addSessionIndicator: (sessionId: ID, indicator: AddSessionIndicatorOptions) => Indicator;
+    addSessionIndicator: (sessionId: ID, indicator: AddSessionIndicatorOptions) => Indicator<AddSessionIndicatorOptions>;
     /**
      * Add an indicator to a replay collection.
      * Indicators are displayed next to the collection name in the collections tree.
      * @param collectionId The ID of the collection to add the indicator to.
      * @param indicator The indicator configuration.
-     * @returns A handle object with a `remove` method to remove the indicator.
+     * @returns A handle object with `update` and `remove` methods.
      * @example
      *
      * const indicator = sdk.replay.addCollectionIndicator(collectionId, {

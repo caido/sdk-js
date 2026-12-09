@@ -144,7 +144,7 @@ export type MatchReplaceSDK = {
      * Indicators are displayed next to the session name in the collections tree.
      * @param ruleId The ID of the rule to add the indicator to.
      * @param indicator The indicator configuration.
-     * @returns A handle object with a `remove` method to remove the indicator.
+     * @returns A handle object with `update` and `remove` methods.
      * @example
      *
      * const indicator = sdk.matchReplace.addRuleIndicator(ruleId, {

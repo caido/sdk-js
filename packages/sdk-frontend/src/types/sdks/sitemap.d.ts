@@ -74,7 +74,7 @@ export type SitemapSDK = {
      * Indicators are displayed next to the entry name in the collections tree.
      * @param entryId The ID of the entry to add the indicator to.
      * @param indicator The indicator configuration.
-     * @returns A handle object with a `remove` method to remove the indicator.
+     * @returns A handle object with `update` and `remove` methods.
      * @example
      *
      * const indicator = sdk.sitemap.addEntryIndicator(entryId, {
