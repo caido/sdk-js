@@ -6,7 +6,6 @@ node = "24.11.1"
 pnpm = "11.28.0"
 zizmor = "1.31.1"
 lychee = "0.24.2"
-"toolshed:get-skills" = "latest"
 
 [settings]
 minimum_release_age = "7d"
