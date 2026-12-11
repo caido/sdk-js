@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Releases before 0.6.0 predate this file.
 
-## [0.6.0] - 2026-12-02
+## [0.6.0] - 2026-12-11
 
 ### Breaking Changes
 
@@ -19,6 +19,7 @@ Releases before 0.6.0 predate this file.
 - Placeholders in `ReplaySendOptions` use the SDK `ReplayPlaceholder` type, with preprocessors written as `{ kind: "prefix", value }`, `{ kind: "workflow", workflowId }` and so on.
 - `InstanceSettings.ai`, `AISettings` and the AI provider input types are removed, and `client.instance.settings.setAI()` throws, because Caido 0.59.0 removed AI settings from instance settings. Use `client.ai.provider`.
 - `CreateRequestOptions` no longer has `alteration` and `parentId`, which Caido 0.58.0 removed from `createRequest`.
+- String inputs (raw requests, workflow inputs and WebSocket text) are sent as UTF-8. Characters from U+0080 to U+00FF used to be sent as one byte each and are now two. Pass a `Uint8Array` to send exact bytes.
 
 ### Added
 
@@ -40,3 +41,4 @@ Releases before 0.6.0 predate this file.
 - `client.replay.session.create()` encodes a raw request before sending it, so creating a session from a raw request works ([#37](https://github.com/caido/sdk-js/issues/37)).
 - `client.request.create()` no longer sends fields that Caido 0.58.0 removed, so it works on current releases.
 - `client.dnsRewrite.create()` used GraphQL type names that current Caido releases do not define, so it always failed.
+- Strings with characters above U+00FF, such as emoji, no longer throw, and byte arrays larger than about 150 KB no longer overflow the call stack when they are sent.
