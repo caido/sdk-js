@@ -1,3 +1,5 @@
+import { mapToReplayWsMessage } from "@/convert/replayWs.js";
+import { NotFoundUserError } from "@/errors/index.js";
 import {
   type GraphQLClient,
   ReplayEntryDocument,
@@ -5,6 +7,7 @@ import {
   type ReplayEntryHttpFullFragment,
   type ReplayEntryPipelineFullFragment,
   type ReplayEntryWsFullFragment,
+  ReplayEntryWsMessagesDocument,
 } from "@/graphql/index.js";
 import { decodeBlob } from "@/transport/latest/convert/blob.js";
 import { mapToConnectionInfo } from "@/transport/latest/convert/network.js";
@@ -19,6 +22,7 @@ import {
   type ID,
   type ReplayPlaceholder,
   ReplaySessionKind,
+  type ReplayWsMessage,
   type Request,
   type Response,
   TransportVersion,
@@ -68,6 +72,7 @@ export class ReplayEntrySDK {
       return undefined;
     }
     const entry = toReplayEntry(
+      this.graphql,
       versioned(TransportVersion.V0_59_1, result.replayEntry),
     );
     return isEntryOfKind(entry, kind) ? entry : undefined;
@@ -75,6 +80,7 @@ export class ReplayEntrySDK {
 }
 
 export const toReplayEntry = (
+  graphql: GraphQLClient,
   fragment: ReplayEntryVersionedFragment,
 ): AnyReplayEntry => {
   switch (fragment.version) {
@@ -84,7 +90,7 @@ export const toReplayEntry = (
         case "ReplayEntryHttp":
           return new ReplayEntryHttp(versioned(fragment.version, data));
         case "ReplayEntryWs":
-          return new ReplayEntryWs(versioned(fragment.version, data));
+          return new ReplayEntryWs(graphql, versioned(fragment.version, data));
         case "ReplayEntryHttpPipeline":
           return new ReplayEntryPipeline(versioned(fragment.version, data));
         default:
@@ -163,12 +169,16 @@ export class ReplayEntryWs extends ReplayEntryBase {
   /** The upgrade request that opened the WebSocket */
   readonly http: ReplayEntryHttp;
 
+  private readonly graphql: GraphQLClient;
+
   constructor(
+    graphql: GraphQLClient,
     fragment: VersionedOf<{
       [TransportVersion.V0_59_1]: ReplayEntryWsFullFragment;
     }>,
   ) {
     super(fragment.data);
+    this.graphql = graphql;
     switch (fragment.version) {
       case TransportVersion.V0_59_1:
         this.http = new ReplayEntryHttp(
@@ -176,6 +186,23 @@ export class ReplayEntryWs extends ReplayEntryBase {
         );
         break;
     }
+  }
+
+  /**
+   * Text and binary messages of the WebSocket, oldest first.
+   */
+  async messages(): Promise<ReplayWsMessage[]> {
+    const result = await this.graphql.query(ReplayEntryWsMessagesDocument, {
+      id: this.id,
+    });
+    const entry = result.replayEntry;
+    if (entry?.__typename !== "ReplayEntryWs") {
+      throw new NotFoundUserError();
+    }
+    return entry.messages.flatMap((node) => {
+      const message = mapToReplayWsMessage(node);
+      return isPresent(message) ? [message] : [];
+    });
   }
 }
 

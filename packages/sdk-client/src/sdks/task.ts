@@ -1,5 +1,7 @@
-import type { ReplayEntryHttp, ReplayEntrySDK } from "./replayEntry.js";
+import { type ReplayEntryOfKind, type ReplayEntrySDK } from "./replayEntry.js";
 
+import { encodeBlob } from "@/convert/blob.js";
+import { mapToReplayWsMessage } from "@/convert/replayWs.js";
 import { OtherUserError } from "@/errors/index.js";
 import type {
   FinishedTaskSubscription,
@@ -11,9 +13,17 @@ import type {
 import {
   CancelTaskDocument,
   FinishedTaskDocument,
+  SendReplayWsMessageDocument,
+  StopReplayWsTasksDocument,
   TasksDocument,
 } from "@/graphql/index.js";
-import { type ID, ReplaySessionKind } from "@/types/index.js";
+import {
+  type ID,
+  ReplaySessionKind,
+  type ReplayWsMessage,
+  ReplayWsMessageDirection,
+  ReplayWsMessageFormat,
+} from "@/types/index.js";
 import type { TaskResult, TaskStatus } from "@/types/task.js";
 import {
   filterAsyncIterable,
@@ -22,6 +32,7 @@ import {
 import { handleGraphQLError } from "@/utils/errors.js";
 import { sleep } from "@/utils/misc.js";
 import { isAbsent, isPresent } from "@/utils/optional.js";
+import { streamReplayWsMessages } from "@/utils/replayWsMessages.js";
 
 /**
  * SDK for the generic task system.
@@ -100,18 +111,20 @@ type ReplayTaskOutcome = {
 };
 
 type ReplayTaskEnd =
-  | { kind: "Finished"; status: TaskStatus }
-  | { kind: "Ended" };
+  { kind: "Finished"; status: TaskStatus } | { kind: "Ended" };
 
 /**
  * A running replay send.
  */
-export class ReplayTask extends Task {
+export class ReplayTask<
+  K extends ReplaySessionKind = ReplaySessionKind,
+> extends Task {
   readonly replayEntryId: ID;
 
   private readonly taskSdk: TaskSDK;
-  private readonly entrySdk: ReplayEntrySDK;
-  private result: Promise<ReplayEntryHttp> | undefined;
+  protected readonly entrySdk: ReplayEntrySDK;
+  private readonly kind: K;
+  private result: Promise<ReplayEntryOfKind<K>> | undefined;
   private outcome: ReplayTaskOutcome | undefined;
 
   constructor(
@@ -119,11 +132,13 @@ export class ReplayTask extends Task {
     data: ReplayTaskMetaFragment,
     taskSdk: TaskSDK,
     entrySdk: ReplayEntrySDK,
+    kind: K,
   ) {
     super(graphql, data);
     this.replayEntryId = data.replayEntry.id;
     this.taskSdk = taskSdk;
     this.entrySdk = entrySdk;
+    this.kind = kind;
   }
 
   /**
@@ -143,12 +158,17 @@ export class ReplayTask extends Task {
   /**
    * Wait for the task to finish and return its entry.
    */
-  wait(): Promise<ReplayEntryHttp> {
+  wait(): Promise<ReplayEntryOfKind<K>> {
     this.result ??= this.waitForEntry();
     return this.result;
   }
 
-  private async waitForEntry(): Promise<ReplayEntryHttp> {
+  protected async isRunning(): Promise<boolean> {
+    const tasks = await this.taskSdk.list();
+    return tasks.some((task) => task.id === this.id);
+  }
+
+  private async waitForEntry(): Promise<ReplayEntryOfKind<K>> {
     const finished = this.graphql
       .subscribe(FinishedTaskDocument)
       [Symbol.asyncIterator]();
@@ -156,10 +176,7 @@ export class ReplayTask extends Task {
       finished.return?.(),
     );
 
-    const entry = await this.entrySdk.get(
-      this.replayEntryId,
-      ReplaySessionKind.Http,
-    );
+    const entry = await this.entrySdk.get(this.replayEntryId, this.kind);
     if (isAbsent(entry)) {
       throw new OtherUserError("INTERNAL", "Replay entry not found");
     }
@@ -199,18 +216,101 @@ export class ReplayTask extends Task {
     }
     return { kind: "Ended" };
   }
+}
 
-  private async isRunning(): Promise<boolean> {
-    const tasks = await this.taskSdk.list();
-    return tasks.some((task) => task.id === this.id);
+/**
+ * An open replay WebSocket. Close it with `close()` when done.
+ */
+export class ReplayWsTask extends ReplayTask<typeof ReplaySessionKind.Ws> {
+  constructor(
+    graphql: GraphQLClient,
+    data: ReplayTaskMetaFragment,
+    taskSdk: TaskSDK,
+    entrySdk: ReplayEntrySDK,
+  ) {
+    super(graphql, data, taskSdk, entrySdk, ReplaySessionKind.Ws);
+  }
+
+  /**
+   * Send a message to the server. A string is sent as text, bytes as binary.
+   */
+  async sendMessage(data: string | Uint8Array): Promise<ReplayWsMessage> {
+    const isText = typeof data === "string";
+    const result = await this.graphql.mutation(SendReplayWsMessageDocument, {
+      task: this.id,
+      input: {
+        ws: {
+          data: encodeBlob(data),
+          direction: ReplayWsMessageDirection.ToServer,
+          format: isText
+            ? ReplayWsMessageFormat.Text
+            : ReplayWsMessageFormat.Binary,
+        },
+      },
+    });
+    const payload = result.sendReplayTaskMessage;
+    if (isPresent(payload.error)) {
+      handleGraphQLError(payload.error);
+    }
+    const message = isPresent(payload.message)
+      ? mapToReplayWsMessage(payload.message)
+      : undefined;
+    if (isAbsent(message)) {
+      throw new OtherUserError(
+        "INTERNAL",
+        "sendReplayTaskMessage returned no message",
+      );
+    }
+    return message;
+  }
+
+  /**
+   * Text and binary messages of the WebSocket, oldest first, including the
+   * ones sent before the call. Ends once the WebSocket is closed.
+   * @example
+   * for await (const message of ws.messages()) {
+   *   console.log(message.direction, message.raw);
+   * }
+   */
+  messages(): AsyncIterable<ReplayWsMessage> {
+    return streamReplayWsMessages({
+      graphql: this.graphql,
+      entrySdk: this.entrySdk,
+      replayEntryId: this.replayEntryId,
+      wait: () => this.wait(),
+    });
+  }
+
+  /**
+   * Close the WebSocket. Does nothing if it is already closed.
+   */
+  async close(): Promise<void> {
+    const result = await this.graphql.mutation(StopReplayWsTasksDocument, {
+      taskIds: [this.id],
+    });
+    const error = result.stopReplayWsTasks.error;
+    if (isPresent(error) && error.__typename !== "UnknownIdUserError") {
+      handleGraphQLError(error);
+    }
   }
 }
 
-const toTaskStatus = (entry: ReplayEntryHttp): TaskStatus => {
+const toTaskStatus = (
+  entry: ReplayEntryOfKind<ReplaySessionKind>,
+): TaskStatus => {
   if (isPresent(entry.error)) {
     return "ERROR";
   }
-  return isPresent(entry.response) ? "DONE" : "CANCELLED";
+  switch (entry.kind) {
+    case ReplaySessionKind.Http:
+      return isPresent(entry.response) ? "DONE" : "CANCELLED";
+    case ReplaySessionKind.Pipeline:
+      return entry.httpEntries.some((http) => isPresent(http.response))
+        ? "DONE"
+        : "CANCELLED";
+    case ReplaySessionKind.Ws:
+      return "DONE";
+  }
 };
 
 export class WorkflowTask extends Task {
