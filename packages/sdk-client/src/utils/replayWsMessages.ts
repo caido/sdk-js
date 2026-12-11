@@ -1,5 +1,3 @@
-import { type ReplayEntrySDK } from "./replayEntry.js";
-
 import { mapToReplayWsMessage } from "@/convert/replayWs.js";
 import { NotFoundUserError } from "@/errors/index.js";
 import type { GraphQLClient } from "@/graphql/index.js";
@@ -7,6 +5,7 @@ import {
   CreatedReplayWsMessageDocument,
   ReplayEntryWsStreamDocument,
 } from "@/graphql/index.js";
+import type { ReplayEntrySDK } from "@/sdks/replayEntry.js";
 import {
   type ID,
   ReplaySessionKind,

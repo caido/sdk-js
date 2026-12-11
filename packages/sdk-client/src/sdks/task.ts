@@ -1,5 +1,4 @@
 import { type ReplayEntryOfKind, type ReplayEntrySDK } from "./replayEntry.js";
-import { streamReplayWsMessages } from "./replayWsMessages.js";
 
 import { encodeBlob } from "@/convert/blob.js";
 import { mapToReplayWsMessage } from "@/convert/replayWs.js";
@@ -33,6 +32,7 @@ import {
 import { handleGraphQLError } from "@/utils/errors.js";
 import { sleep } from "@/utils/misc.js";
 import { isAbsent, isPresent } from "@/utils/optional.js";
+import { streamReplayWsMessages } from "@/utils/replayWsMessages.js";
 
 /**
  * SDK for the generic task system.
@@ -111,8 +111,7 @@ type ReplayTaskOutcome = {
 };
 
 type ReplayTaskEnd =
-  | { kind: "Finished"; status: TaskStatus }
-  | { kind: "Ended" };
+  { kind: "Finished"; status: TaskStatus } | { kind: "Ended" };
 
 /**
  * A running replay send.
