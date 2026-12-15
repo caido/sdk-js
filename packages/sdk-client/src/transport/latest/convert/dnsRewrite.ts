@@ -1,9 +1,9 @@
 import type { DnsRewriteFullFragment } from "@/graphql/index.js";
 import type { DNSResolver, DNSRewrite } from "@/types/index.js";
 
-export const mapToDnsRewrite = (node: DnsRewriteFullFragment): DNSRewrite => {
+export const mapToDNSRewrite = (node: DnsRewriteFullFragment): DNSRewrite => {
   const resolution: DNSResolver =
-    node.resolution.__typename === "DnsIpResolver"
+    node.resolution.__typename === "DNSIpResolver"
       ? { kind: "ip", ip: node.resolution.ip }
       : { kind: "upstream", upstreamId: node.resolution.id };
 

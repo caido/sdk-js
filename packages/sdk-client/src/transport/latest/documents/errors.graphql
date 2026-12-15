@@ -82,3 +82,9 @@ fragment WorkflowUserErrorFull on WorkflowUserError {
   message
   reason
 }
+
+fragment AIUserErrorFull on AIUserError {
+  ...UserErrorFull
+  message
+  reason
+}

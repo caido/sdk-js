@@ -2,8 +2,7 @@
  * Bundled GraphQL transport forks shipped in the SDK.
  */
 export const TransportVersion = {
-  V0_56: "0.56.0",
-  V0_57: "0.57.0",
+  V0_59_1: "0.59.1",
 } as const;
 
 export type TransportVersion =

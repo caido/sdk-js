@@ -11,9 +11,6 @@ on:
         description: Immutable <package>-vX.Y.Z tag
         required: true
         type: string
-    secrets:
-      NPM_PUBLISH_TOKEN:
-        required: true
 
 permissions:
   contents: read
@@ -25,6 +22,9 @@ concurrency:
 
 jobs:
   publish:
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -70,6 +70,5 @@ jobs:
       - name: Publish selected package to npm
         env:
           PACKAGE: ${{ inputs.package }}
-          NPM_TOKEN: ${{ secrets.NPM_PUBLISH_TOKEN }}
         run: | # zizmor: ignore[use-trusted-publishing] Independent npm packages use NPM_PUBLISH_TOKEN
           npm publish "./packages/$PACKAGE" --access public --registry https://registry.npmjs.org

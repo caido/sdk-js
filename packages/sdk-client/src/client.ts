@@ -1,10 +1,14 @@
 import { AuthManager } from "@/auth/index.js";
-import { InstanceNotReadyError } from "@/errors/index.js";
+import {
+  InstanceNotReadyError,
+  UnsupportedVersionError,
+} from "@/errors/index.js";
 import { GraphQLClient } from "@/graphql/index.js";
 import { ConsoleLogger } from "@/logger.js";
 import type { ClientOptions } from "@/options.js";
 import { RestClient } from "@/rest/index.js";
 import {
+  AISDK,
   DNSRewriteSDK,
   DNSUpstreamSDK,
   EnvironmentSDK,
@@ -26,7 +30,9 @@ import {
   type Health,
   healthSchema,
   type ReadyOptions,
+  TransportVersion,
 } from "@/types/index.js";
+import { buildUserAgent } from "@/userAgent.js";
 import { sleep } from "@/utils/misc.js";
 import { Version } from "@/version.js";
 
@@ -117,16 +123,21 @@ export class Client {
   /** Higher-level replay SDK. */
   readonly replay: ReplaySDK;
 
+  /** Higher-level AI SDK. */
+  readonly ai: AISDK;
+
   private readonly auth: AuthManager;
 
   constructor(options: ClientOptions) {
     const logger = options.logger ?? new ConsoleLogger();
+    const userAgent = buildUserAgent(options.app);
 
     this.auth = new AuthManager(
       options.url,
       logger,
       options.auth,
       options.request,
+      userAgent,
     );
 
     this.graphql = new GraphQLClient(
@@ -134,9 +145,16 @@ export class Client {
       this.auth,
       logger,
       options.request,
+      userAgent,
     );
 
-    this.rest = new RestClient(options.url, this.auth, logger, options.request);
+    this.rest = new RestClient(
+      options.url,
+      this.auth,
+      logger,
+      options.request,
+      userAgent,
+    );
 
     this.version = options.version ?? Version.lazy(this.rest);
 
@@ -154,7 +172,8 @@ export class Client {
     this.request = new RequestSDK(this.graphql);
     this.workflow = new WorkflowSDK(this.graphql);
     this.task = new TaskSDK(this.graphql);
-    this.replay = new ReplaySDK(this.graphql, this.version);
+    this.replay = new ReplaySDK(this.graphql, this.task);
+    this.ai = new AISDK(this.graphql);
   }
 
   /**
@@ -166,6 +185,8 @@ export class Client {
    * - Perform PAT-based or browser-based authentication if needed
    * - Store the resulting tokens
    * - Optionally wait for the instance to be ready
+   *
+   * @throws UnsupportedVersionError if the instance runs a Caido version older than 0.59.1
    *
    * @example
    * ```typescript
@@ -182,6 +203,13 @@ export class Client {
     if (readyOption !== false) {
       await this.ready(
         typeof readyOption === "object" ? readyOption : undefined,
+      );
+    }
+
+    if (!(await this.version.gte(TransportVersion.V0_59_1))) {
+      throw new UnsupportedVersionError(
+        await this.version.get(),
+        TransportVersion.V0_59_1,
       );
     }
 

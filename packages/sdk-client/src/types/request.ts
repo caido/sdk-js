@@ -131,12 +131,8 @@ export type CreateRequestOptions = {
   query: string;
   /** The raw request bytes. */
   raw: Uint8Array;
-  /** The alteration applied to the request. */
-  alteration: string;
   /** The source of the request. */
   source: string;
-  /** The ID of the parent request, if any. */
-  parentId?: ID;
   /** The raw response bytes, if any. */
   response?: Uint8Array;
   /** The SNI hostname, if any. */

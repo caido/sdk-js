@@ -1,4 +1,10 @@
+import { type ReplayEntryOfKind, type ReplayEntrySDK } from "./replayEntry.js";
+
+import { encodeBlob } from "@/convert/blob.js";
+import { mapToReplayWsMessage } from "@/convert/replayWs.js";
+import { OtherUserError } from "@/errors/index.js";
 import type {
+  FinishedTaskSubscription,
   GraphQLClient,
   ReplayTaskMetaFragment,
   TaskMetaFragment,
@@ -7,16 +13,26 @@ import type {
 import {
   CancelTaskDocument,
   FinishedTaskDocument,
+  SendReplayWsMessageDocument,
+  StopReplayWsTasksDocument,
   TasksDocument,
 } from "@/graphql/index.js";
-import type { ID } from "@/types/index.js";
+import {
+  type ID,
+  ReplaySessionKind,
+  type ReplayWsMessage,
+  ReplayWsMessageDirection,
+  ReplayWsMessageFormat,
+} from "@/types/index.js";
 import type { TaskResult, TaskStatus } from "@/types/task.js";
 import {
   filterAsyncIterable,
   mapAsyncIterable,
 } from "@/utils/asyncIterable.js";
 import { handleGraphQLError } from "@/utils/errors.js";
-import { isPresent } from "@/utils/optional.js";
+import { sleep } from "@/utils/misc.js";
+import { isAbsent, isPresent } from "@/utils/optional.js";
+import { streamReplayWsMessages } from "@/utils/replayWsMessages.js";
 
 /**
  * SDK for the generic task system.
@@ -69,7 +85,7 @@ export class Task {
   readonly id: ID;
   readonly createdAt: Date;
 
-  private readonly graphql: GraphQLClient;
+  protected readonly graphql: GraphQLClient;
 
   constructor(graphql: GraphQLClient, data: TaskMetaFragment) {
     this.graphql = graphql;
@@ -87,14 +103,215 @@ export class Task {
   }
 }
 
-export class ReplayTask extends Task {
+const RUNNING_CHECK_INTERVAL_MS = 500;
+
+type ReplayTaskOutcome = {
+  status: TaskStatus;
+  error: string | undefined;
+};
+
+type ReplayTaskEnd =
+  { kind: "Finished"; status: TaskStatus } | { kind: "Ended" };
+
+/**
+ * A running replay send.
+ */
+export class ReplayTask<
+  K extends ReplaySessionKind = ReplaySessionKind,
+> extends Task {
   readonly replayEntryId: ID;
 
-  constructor(graphql: GraphQLClient, data: ReplayTaskMetaFragment) {
+  private readonly taskSdk: TaskSDK;
+  protected readonly entrySdk: ReplayEntrySDK;
+  private readonly kind: K;
+  private result: Promise<ReplayEntryOfKind<K>> | undefined;
+  private outcome: ReplayTaskOutcome | undefined;
+
+  constructor(
+    graphql: GraphQLClient,
+    data: ReplayTaskMetaFragment,
+    taskSdk: TaskSDK,
+    entrySdk: ReplayEntrySDK,
+    kind: K,
+  ) {
     super(graphql, data);
     this.replayEntryId = data.replayEntry.id;
+    this.taskSdk = taskSdk;
+    this.entrySdk = entrySdk;
+    this.kind = kind;
+  }
+
+  /**
+   * How the task ended. Undefined until `wait()` resolves.
+   */
+  get status(): TaskStatus | undefined {
+    return this.outcome?.status;
+  }
+
+  /**
+   * Why the send failed, from its entry. Undefined until `wait()` resolves.
+   */
+  get error(): string | undefined {
+    return this.outcome?.error;
+  }
+
+  /**
+   * Wait for the task to finish and return its entry.
+   */
+  wait(): Promise<ReplayEntryOfKind<K>> {
+    this.result ??= this.waitForEntry();
+    return this.result;
+  }
+
+  protected async isRunning(): Promise<boolean> {
+    const tasks = await this.taskSdk.list();
+    return tasks.some((task) => task.id === this.id);
+  }
+
+  private async waitForEntry(): Promise<ReplayEntryOfKind<K>> {
+    const finished = this.graphql
+      .subscribe(FinishedTaskDocument)
+      [Symbol.asyncIterator]();
+    const end = await this.waitForEnd(finished).finally(() =>
+      finished.return?.(),
+    );
+
+    const entry = await this.entrySdk.get(this.replayEntryId, this.kind);
+    if (isAbsent(entry)) {
+      throw new OtherUserError("INTERNAL", "Replay entry not found");
+    }
+    this.outcome = {
+      status: end.kind === "Finished" ? end.status : toTaskStatus(entry),
+      error: entry.error,
+    };
+    return entry;
+  }
+
+  // A patch until Caido can subscribe to one task and report how a finished
+  // task ended: the finished event is missed when the task ends before Caido
+  // registers the subscription, so the running tasks are checked too.
+  private async waitForEnd(
+    finished: AsyncIterator<FinishedTaskSubscription>,
+  ): Promise<ReplayTaskEnd> {
+    let next = finished.next();
+    while (await this.isRunning()) {
+      const event = await Promise.race([
+        next,
+        sleep(RUNNING_CHECK_INTERVAL_MS).then(() => undefined),
+      ]);
+      if (isAbsent(event)) {
+        continue;
+      }
+      if (event.done === true) {
+        throw new OtherUserError(
+          "INTERNAL",
+          "Replay task subscription ended without finished event",
+        );
+      }
+      const { task, status } = event.value.finishedTask;
+      if (task.id === this.id) {
+        return { kind: "Finished", status };
+      }
+      next = finished.next();
+    }
+    return { kind: "Ended" };
   }
 }
+
+/**
+ * An open replay WebSocket. Close it with `close()` when done.
+ */
+export class ReplayWsTask extends ReplayTask<typeof ReplaySessionKind.Ws> {
+  constructor(
+    graphql: GraphQLClient,
+    data: ReplayTaskMetaFragment,
+    taskSdk: TaskSDK,
+    entrySdk: ReplayEntrySDK,
+  ) {
+    super(graphql, data, taskSdk, entrySdk, ReplaySessionKind.Ws);
+  }
+
+  /**
+   * Send a message to the server. A string is sent as text, bytes as binary.
+   */
+  async sendMessage(data: string | Uint8Array): Promise<ReplayWsMessage> {
+    const isText = typeof data === "string";
+    const result = await this.graphql.mutation(SendReplayWsMessageDocument, {
+      task: this.id,
+      input: {
+        ws: {
+          data: encodeBlob(data),
+          direction: ReplayWsMessageDirection.ToServer,
+          format: isText
+            ? ReplayWsMessageFormat.Text
+            : ReplayWsMessageFormat.Binary,
+        },
+      },
+    });
+    const payload = result.sendReplayTaskMessage;
+    if (isPresent(payload.error)) {
+      handleGraphQLError(payload.error);
+    }
+    const message = isPresent(payload.message)
+      ? mapToReplayWsMessage(payload.message)
+      : undefined;
+    if (isAbsent(message)) {
+      throw new OtherUserError(
+        "INTERNAL",
+        "sendReplayTaskMessage returned no message",
+      );
+    }
+    return message;
+  }
+
+  /**
+   * Text and binary messages of the WebSocket, oldest first, including the
+   * ones sent before the call. Ends once the WebSocket is closed.
+   * @example
+   * for await (const message of ws.messages()) {
+   *   console.log(message.direction, message.raw);
+   * }
+   */
+  messages(): AsyncIterable<ReplayWsMessage> {
+    return streamReplayWsMessages({
+      graphql: this.graphql,
+      entrySdk: this.entrySdk,
+      replayEntryId: this.replayEntryId,
+      wait: () => this.wait(),
+    });
+  }
+
+  /**
+   * Close the WebSocket. Does nothing if it is already closed.
+   */
+  async close(): Promise<void> {
+    const result = await this.graphql.mutation(StopReplayWsTasksDocument, {
+      taskIds: [this.id],
+    });
+    const error = result.stopReplayWsTasks.error;
+    if (isPresent(error) && error.__typename !== "UnknownIdUserError") {
+      handleGraphQLError(error);
+    }
+  }
+}
+
+const toTaskStatus = (
+  entry: ReplayEntryOfKind<ReplaySessionKind>,
+): TaskStatus => {
+  if (isPresent(entry.error)) {
+    return "ERROR";
+  }
+  switch (entry.kind) {
+    case ReplaySessionKind.Http:
+      return isPresent(entry.response) ? "DONE" : "CANCELLED";
+    case ReplaySessionKind.Pipeline:
+      return entry.httpEntries.some((http) => isPresent(http.response))
+        ? "DONE"
+        : "CANCELLED";
+    case ReplaySessionKind.Ws:
+      return "DONE";
+  }
+};
 
 export class WorkflowTask extends Task {
   readonly workflowId: ID;

@@ -1,3 +1,4 @@
+import { AIUserError } from "./ai.js";
 import type { AllErrors } from "./allErrors.js";
 import { PermissionDeniedUserError } from "./authorization.js";
 import { CertificateUserError } from "./certificate.js";
@@ -38,6 +39,7 @@ type ErrType<T> = InstanceType<
   E extends "TaskInProgressUserError" ? typeof TaskInProgressUserError :
   E extends "ReadOnlyUserError" ? typeof ReadOnlyUserError :
   E extends "WorkflowUserError" ? typeof WorkflowUserError :
+  E extends "AIUserError" ? typeof AIUserError :
   never :
   never
 >;
@@ -97,6 +99,9 @@ export const from = <T extends AllErrors>(error: T): ErrType<T> => {
           error.message,
           error.node,
         );
+
+      case "AIUserError":
+        return new AIUserError(error.code, error.reason, error.message);
     }
   })() as ErrType<T>;
 };

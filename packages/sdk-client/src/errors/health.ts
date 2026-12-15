@@ -12,3 +12,20 @@ export class InstanceNotReadyError extends BaseError {
     this.attempts = attempts;
   }
 }
+
+/**
+ * Error thrown when the instance runs a Caido version older than the SDK supports.
+ */
+export class UnsupportedVersionError extends BaseError {
+  readonly __typename = "UnsupportedVersionError";
+  readonly version: string;
+  readonly minimumVersion: string;
+
+  constructor(version: string, minimumVersion: string) {
+    super(
+      `Caido ${version} is not supported, this SDK requires Caido ${minimumVersion} or newer`,
+    );
+    this.version = version;
+    this.minimumVersion = minimumVersion;
+  }
+}

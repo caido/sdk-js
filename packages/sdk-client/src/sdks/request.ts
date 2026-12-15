@@ -180,23 +180,15 @@ export class RequestSDK {
         port: options.port,
         query: options.query,
         raw: encodeBlob(options.raw),
-        alteration: options.alteration as any,
         source: options.source as any,
         isTls: false,
-        parentId: options.parentId,
         sni: options.sni,
       },
-      includeRequestRaw: true,
-      includeResponseRaw: true,
     });
-    const payload = result.createRequest;
-    if (isPresent(payload.error)) {
-      handleGraphQLError(payload.error);
-    }
-    const request = payload.request;
+    const request = await this.get(result.createRequest.id);
     if (isAbsent(request)) {
       throw new Error("createRequest returned no request");
     }
-    return mapToRequestResponseOpt(request);
+    return request;
   }
 }

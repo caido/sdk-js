@@ -19,6 +19,7 @@ export * from "./instanceSettings.js";
 export * from "./dnsUpstream.js";
 export * from "./dnsRewrite.js";
 export * from "./certificate.js";
+export * from "./ai.js";
 
 /**
  * A unique Caido identifier per type.

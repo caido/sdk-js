@@ -33,12 +33,35 @@ fragment ReplayEntryWsFull on ReplayEntryWs {
   }
 }
 
+fragment ReplayEntryPipelineFull on ReplayEntryHttpPipeline {
+  __typename
+  createdAt
+  error
+  id
+  httpEntries {
+    ...ReplayEntryHttpFull
+  }
+  session {
+    id
+  }
+}
+
 fragment ReplayEntryFull on ReplayEntry {
+  __typename
+  id
+  createdAt
+  error
+  session {
+    id
+  }
   ... on ReplayEntryHttp {
     ...ReplayEntryHttpFull
   }
   ... on ReplayEntryWs {
     ...ReplayEntryWsFull
+  }
+  ... on ReplayEntryHttpPipeline {
+    ...ReplayEntryPipelineFull
   }
 }
 
@@ -127,6 +150,7 @@ fragment ReplaySessionHttpMeta on ReplaySessionHttp {
   }
   settings {
     connectionClose
+    stripHttp2ConnectionHeaders
     updateContentLength
   }
 }
@@ -150,12 +174,55 @@ fragment ReplaySessionWsMeta on ReplaySessionWs {
   }
 }
 
+fragment PipelineStrategyFull on PipelineStrategy {
+  __typename
+  ... on PipelineStrategySequential {
+    abortOnFailure
+  }
+  ... on PipelineStrategyLastByteSynchronization {
+    failureBehavior
+  }
+  ... on PipelineStrategySinglePacketAttack {
+    convertToHttp2
+    failureBehavior
+  }
+}
+
+fragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {
+  __typename
+  id
+  name
+  collection {
+    id
+  }
+  activeEntry {
+    id
+  }
+  settings {
+    strategy {
+      ...PipelineStrategyFull
+    }
+    stripHttp2ConnectionHeaders
+    updateContentLength
+  }
+  entries(last: 1) {
+    edges {
+      node {
+        id
+      }
+    }
+  }
+}
+
 fragment ReplaySessionMeta on ReplaySession {
   ... on ReplaySessionHttp {
     ...ReplaySessionHttpMeta
   }
   ... on ReplaySessionWs {
     ...ReplaySessionWsMeta
+  }
+  ... on ReplaySessionHttpPipeline {
+    ...ReplaySessionPipelineMeta
   }
 }
 
@@ -204,6 +271,7 @@ query ReplaySessionEntries(
   $includeResponseRaw: Boolean!
 ) {
   replaySession(id: $id) {
+    __typename
     ... on ReplaySessionHttp {
       entries(after: $after, before: $before, first: $first, last: $last) {
         edges {
@@ -221,6 +289,22 @@ query ReplaySessionEntries(
       }
     }
     ... on ReplaySessionWs {
+      entries(after: $after, before: $before, first: $first, last: $last) {
+        edges {
+          cursor
+          node {
+            ...ReplayEntryFull
+          }
+        }
+        pageInfo {
+          hasNextPage
+          hasPreviousPage
+          startCursor
+          endCursor
+        }
+      }
+    }
+    ... on ReplaySessionHttpPipeline {
       entries(after: $after, before: $before, first: $first, last: $last) {
         edges {
           cursor
@@ -288,6 +372,39 @@ mutation CreateReplaySession($input: CreateReplaySessionInput!) {
     }
     session {
       ...ReplaySessionMeta
+    }
+  }
+}
+
+mutation CreateReplayPipelineSession(
+  $input: CreateReplayPipelineSessionInput!
+) {
+  createReplayPipelineHttpSession(input: $input) {
+    error {
+      __typename
+      ... on PermissionDeniedUserError {
+        ...PermissionDeniedUserErrorFull
+      }
+      ... on CloudUserError {
+        ...CloudUserErrorFull
+      }
+      ... on OtherUserError {
+        ...OtherUserErrorFull
+      }
+    }
+    session {
+      ...ReplaySessionMeta
+    }
+  }
+}
+
+mutation UpdateReplayPipelineDraftRequests(
+  $id: ID!
+  $input: UpdateReplayEntryHttpPipelineDraftHttpEntriesInput!
+) {
+  updateReplayEntryHttpPipelineDraftHttpEntries(id: $id, input: $input) {
+    entry {
+      id
     }
   }
 }
@@ -390,6 +507,90 @@ mutation StartReplayTask($sessionId: ID!) {
     }
     task {
       ...ReplayTaskMeta
+    }
+  }
+}
+
+fragment ReplayWsMessageFull on StreamWsMessage {
+  id
+  head {
+    createdAt
+    direction
+    format
+    raw
+  }
+  stream {
+    id
+  }
+}
+
+query ReplayEntryWsMessages($id: ID!) {
+  replayEntry(id: $id, sessionKind: WS) {
+    __typename
+    ... on ReplayEntryWs {
+      messages {
+        ...ReplayWsMessageFull
+      }
+    }
+  }
+}
+
+query ReplayEntryWsStream($id: ID!) {
+  replayEntry(id: $id, sessionKind: WS) {
+    __typename
+    ... on ReplayEntryWs {
+      stream {
+        id
+      }
+    }
+  }
+}
+
+subscription CreatedReplayWsMessage($filter: StreamQLInput) {
+  createdStreamWsMessage(filter: $filter) {
+    messageEdge {
+      node {
+        ...ReplayWsMessageFull
+      }
+    }
+  }
+}
+
+mutation SendReplayWsMessage($task: ID!, $input: SendReplayTaskMessageInput!) {
+  sendReplayTaskMessage(task: $task, input: $input) {
+    error {
+      __typename
+      ... on UnknownIdUserError {
+        ...UnknownIdUserErrorFull
+      }
+      ... on PermissionDeniedUserError {
+        ...PermissionDeniedUserErrorFull
+      }
+      ... on CloudUserError {
+        ...CloudUserErrorFull
+      }
+      ... on OtherUserError {
+        ...OtherUserErrorFull
+      }
+    }
+    message {
+      ... on StreamWsMessage {
+        ...ReplayWsMessageFull
+      }
+    }
+  }
+}
+
+mutation StopReplayWsTasks($taskIds: [ID!]!) {
+  stopReplayWsTasks(taskIds: $taskIds) {
+    error {
+      __typename
+      ... on UnknownIdUserError {
+        ...UnknownIdUserErrorFull
+      }
+      ... on OtherUserError {
+        ...OtherUserErrorFull
+      }
     }
   }
 }

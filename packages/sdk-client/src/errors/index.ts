@@ -2,6 +2,7 @@ export type { AllErrors } from "./allErrors.js";
 
 export { from } from "./from.js";
 
+export { AIUserError } from "./ai.js";
 export { BaseError } from "./base.js";
 export { CertificateUserError } from "./certificate.js";
 export { TokenRefreshError } from "./auth.js";
@@ -21,7 +22,7 @@ export {
   AuthorizationUserError,
 } from "./authorization.js";
 export { CloudUserError } from "./cloud.js";
-export { InstanceNotReadyError } from "./health.js";
+export { InstanceNotReadyError, UnsupportedVersionError } from "./health.js";
 export { WorkflowUserError } from "./workflow.js";
 export {
   PluginFunctionCallError,

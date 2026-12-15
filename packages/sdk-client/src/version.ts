@@ -52,11 +52,12 @@ export class Version {
 
   /**
    * Returns whether the instance version is greater than or equal to `threshold`.
+   * Pre-release builds count as their release, so `0.60.0-rc.1` satisfies `0.60.0`.
    * Resolves the version lazily when not yet known.
    */
   async gte(threshold: SemverLiteral): Promise<boolean> {
-    const current = await this.get();
-    return semver.gte(current, threshold);
+    const current = semver.coerce(await this.get());
+    return current !== null && semver.gte(current, threshold);
   }
 
   private async fetchFromHealth(): Promise<SemverLiteral> {

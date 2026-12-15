@@ -11,6 +11,10 @@ export class ProjectUserError extends BaseError {
 
   constructor(error: ProjectUserErrorFullFragment) {
     switch (error.projectReason) {
+      case ProjectErrorReason.Compressing:
+        super("Project is currently being compressed.");
+        this.reason = error.projectReason;
+        break;
       case ProjectErrorReason.Deleting:
         super("Project is currently being deleted.");
         this.reason = error.projectReason;
@@ -21,6 +25,10 @@ export class ProjectUserError extends BaseError {
         break;
       case ProjectErrorReason.InvalidVersion:
         super("Project doesn't have a valid version.");
+        this.reason = error.projectReason;
+        break;
+      case ProjectErrorReason.PoolBusy:
+        super("Project pool is busy.");
         this.reason = error.projectReason;
         break;
       case ProjectErrorReason.NotReady:

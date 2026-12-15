@@ -12,10 +12,14 @@ on:
           - sdk-shared
           - server-auth
           - sdk-client
+
 concurrency:
   group: sdk-independent-release-${{ inputs.package }}
   queue: max
   cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   validate:
@@ -94,11 +98,11 @@ jobs:
       ref: ${{ steps.release.outputs.ref }}
     steps:
       - name: Checkout validated commit
-        # zizmor: ignore[artipacked] this job creates the immutable tag and release
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           ref: ${{ needs.validate.outputs.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Create tag and GitHub Release
         id: release
@@ -107,28 +111,27 @@ jobs:
           RELEASE_REF: ${{ needs.validate.outputs.ref }}
         run: |
           git tag "$RELEASE_REF"
-          git push origin "refs/tags/$RELEASE_REF"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/$RELEASE_REF"
           gh release create "$RELEASE_REF" --repo "$GITHUB_REPOSITORY" --title "$RELEASE_REF" --verify-tag
           printf 'ref=%s\n' "$RELEASE_REF" >> "$GITHUB_OUTPUT"
 
-  publish: # zizmor: ignore[self-repository] $/ is not yet accepted by actionlint v1.7.12
+  publish:
     needs: create
     permissions:
       contents: read
-    uses: ./.github/workflows/publish.yml
+      id-token: write
+    uses: $/.github/workflows/publish.yml
     with:
       package: ${{ inputs.package }}
       ref: ${{ needs.create.outputs.ref }}
-    secrets:
-      NPM_PUBLISH_TOKEN: ${{ secrets.NPM_PUBLISH_TOKEN }}
 
-  publish-github: # zizmor: ignore[self-repository] $/ is not yet accepted by actionlint v1.7.12
+  publish-github:
     name: Publish to GitHub Packages
     needs: create
     permissions:
       contents: read
       packages: write
-    uses: ./.github/workflows/publish-github.yml
+    uses: $/.github/workflows/publish-github.yml
     with:
       package: ${{ inputs.package }}
       ref: ${{ needs.create.outputs.ref }}
