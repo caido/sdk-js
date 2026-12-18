@@ -15,7 +15,7 @@
     "generate:doc": "typedoc"
   },
   "dependencies": {
-    "@caido/quickjs-types": "^0.26.0",
+    "@caido/quickjs-types": "^0.27.0",
     "@caido/sdk-shared": "^0.2.0"
   }
 }

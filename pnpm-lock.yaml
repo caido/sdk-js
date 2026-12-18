@@ -38,8 +38,8 @@ importers:
   packages/sdk-backend:
     dependencies:
       '@caido/quickjs-types':
-        specifier: ^0.26.0
-        version: 0.26.0
+        specifier: ^0.27.0
+        version: 0.27.0
       '@caido/sdk-shared':
         specifier: ^0.2.0
         version: 0.2.0
@@ -211,8 +211,8 @@ importers:
   packages/sdk-workflow:
     dependencies:
       '@caido/quickjs-types':
-        specifier: ^0.26.0
-        version: 0.26.0
+        specifier: ^0.27.0
+        version: 0.27.0
 
   packages/server-auth:
     dependencies:
@@ -589,8 +589,8 @@ packages:
       eslint: '>=9.0.0'
       prettier: ^3.0.0
 
-  '@caido/quickjs-types@0.26.0':
-    resolution: {integrity: sha512-Nnpu87fnTvVxEdLUQXAc9d763vj13GPcQEhSWireuLlDPDgxM/7dK8kZdOhGX/BhWRRZ7nUzNc3IdN+OVdsoSA==}
+  '@caido/quickjs-types@0.27.0':
+    resolution: {integrity: sha512-4voGf4akQbssh7lZz0YqtFoigA0CMd6ETqVT9mJu2dIDRVvPlmtKwURouVvTjO+8ATG7o1APrEQQJBa6AcE9CQ==}
 
   '@caido/schema-proxy@0.56.0':
     resolution: {integrity: sha512-kChcDH45cQiSf1AA2t7WIC3fMKjqOnPC6Cl8aOaZYN2AI9T5ZaHVDlnzpTIX9tm+Ptq4+hfDGioyGMasgBF+Ww==}
@@ -4578,7 +4578,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@caido/quickjs-types@0.26.0': {}
+  '@caido/quickjs-types@0.27.0': {}
 
   '@caido/schema-proxy@0.56.0': {}
 
