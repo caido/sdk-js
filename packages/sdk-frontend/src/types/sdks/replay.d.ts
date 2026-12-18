@@ -220,15 +220,27 @@ export type ReplaySDK = {
     showEntry: (sessionId: ID, entryId: ID) => Promise<void>;
     /**
      * Get a replay entry by its ID.
+     * Only HTTP entries that are already loaded can be found: the active entry of every session, and the history of sessions that were opened or loaded with {@link getEntries}.
      * @param entryId The ID of the entry to get.
      * @returns The replay entry.
      * @example
      * ```ts
-     * const entry = await sdk.replay.getEntry(entryId);
+     * const entry = sdk.replay.getEntry(entryId);
      * console.log(entry.id, entry.sessionId, entry.requestId);
      * ```
      */
     getEntry: (entryId: ID) => ReplayEntry;
+    /**
+     * Load and get all the entries of a replay session.
+     * @param sessionId The ID of the session.
+     * @returns The entries of the session, oldest first.
+     * @example
+     * ```ts
+     * const entries = await sdk.replay.getEntries(sessionId);
+     * console.log(entries.length);
+     * ```
+     */
+    getEntries: (sessionId: ID) => Promise<ReplayEntry[]>;
     /**
      * Subscribe to current replay session changes.
      * @param callback The callback to call when the selected session changes.

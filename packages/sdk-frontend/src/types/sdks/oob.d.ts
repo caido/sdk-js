@@ -7,7 +7,7 @@ import type { ListenerHandle } from "../types/utils";
 export type OOBSDK = {
     /**
      * Get the OOB session of the current project.
-     * @returns The session, or `undefined` if no hostname was generated yet or the session is still loading.
+     * @returns The session, or `undefined` if no hostname was generated yet, it was deleted, or the session is still loading.
      */
     getSession: () => OOBSession | undefined;
     /**
@@ -23,6 +23,13 @@ export type OOBSDK = {
      * ```
      */
     createSession: () => Promise<OOBSession>;
+    /**
+     * Delete the session of the current project.
+     * Caido stops polling the OOB server and the hostname stops receiving interactions, those received so far are kept.
+     * Does nothing if there is no session.
+     * @throws If the project is read-only.
+     */
+    deleteSession: () => Promise<void>;
     /**
      * Get the loaded interactions of the current project, newest first.
      * @returns The interactions.

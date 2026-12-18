@@ -90,7 +90,8 @@ export type ReplaySession = {
      */
     collectionId: ID;
     /**
-     * The IDs of all entries in this session.
+     * The IDs of the loaded entries in this session.
+     * A session's history is loaded when it is opened; use `sdk.replay.getEntries` to load it otherwise.
      */
     entryIds: ID[];
 };
