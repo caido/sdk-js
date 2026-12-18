@@ -6,6 +6,7 @@ declare module "caido:workflow" {
     type GraphQLSDK,
     type HostedFileSDK,
     type NetSDK,
+    type OOBSDK,
     type ProjectsSDK,
     type ReplaySDK,
     type Request,
@@ -129,6 +130,10 @@ declare module "caido:workflow" {
      * The SDK for the Net service.
      */
     net: NetSDK;
+    /**
+     * The SDK for the OOB service.
+     */
+    oob: OOBSDK;
     /**
      * Converts bytes to a string.
      *

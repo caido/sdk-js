@@ -8,6 +8,8 @@ declare module "caido:plugin" {
     HostedFileSDK,
     MaybePromise,
     NetSDK,
+    OOBInteraction,
+    OOBSDK,
     Project,
     ProjectsSDK,
     ReplaySDK,
@@ -283,6 +285,25 @@ declare module "caido:plugin" {
     onFindingCreated(
       callback: (sdk: SDK<API, Events>, finding: Finding) => MaybePromise<void>,
     ): void;
+
+    /**
+     * Callback called when an OOB interaction is created.
+     *
+     * This callback is called asynchronously and cannot modify the interaction.
+     *
+     * @example
+     * ```ts
+     * sdk.events.onOOBInteractionCreated((sdk, interaction) => {
+     *    // Do something with the interaction
+     * });
+     * ```
+     */
+    onOOBInteractionCreated(
+      callback: (
+        sdk: SDK<API, Events>,
+        interaction: OOBInteraction,
+      ) => MaybePromise<void>,
+    ): void;
   };
 
   /**
@@ -386,6 +407,10 @@ declare module "caido:plugin" {
      * The SDK for the Net service.
      */
     net: NetSDK;
+    /**
+     * The SDK for the OOB service.
+     */
+    oob: OOBSDK;
     /**
      * The SDK for the Key-Value store.
      */
