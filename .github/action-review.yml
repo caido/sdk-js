@@ -1,0 +1,7 @@
+bots:
+  - coderabbitai[bot]
+groups:
+  - priority: 1
+    reviewers:
+      - login: Sytten
+      - login: f8thl3ss

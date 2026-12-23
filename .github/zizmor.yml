@@ -1,0 +1,6 @@
+# Caido-owned actions may use a branch, tag, or SHA. Other actions stay hash-pinned.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "caido/*": ref-pin
