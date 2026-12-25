@@ -3,5 +3,7 @@ bots:
 groups:
   - priority: 1
     reviewers:
-      - login: Sytten
       - login: f8thl3ss
+      - login: bebiksior
+      - login: Michelprogram
+      - login: amrelsagaei
