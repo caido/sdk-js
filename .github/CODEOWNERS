@@ -1,4 +1,5 @@
-.github/CODEOWNERS @sytten @f8thl3ss
-.github/workflows/ @sytten @f8thl3ss
-.github/action-review.yml @sytten @f8thl3ss
-scripts/publish-package.sh @sytten @f8thl3ss
+/.github/ @sytten @f8thl3ss
+/CODEOWNERS @sytten @f8thl3ss
+/docs/CODEOWNERS @sytten @f8thl3ss
+/renovate.json* @sytten @f8thl3ss
+/.renovaterc* @sytten @f8thl3ss
