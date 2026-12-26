@@ -1,0 +1,9 @@
+bots:
+  - coderabbitai[bot]
+groups:
+  - priority: 1
+    reviewers:
+      - login: f8thl3ss
+      - login: bebiksior
+      - login: Michelprogram
+      - login: amrelsagaei
