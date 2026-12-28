@@ -45,6 +45,10 @@ export type Scalars = {
         input: string;
         output: string;
     };
+    BigInt: {
+        input: bigint;
+        output: bigint;
+    };
     Binary: {
         input: Uint8Array;
         output: Uint8Array;
@@ -386,12 +390,12 @@ export type AnthropicProviderConfigurationInput = {
 export type ApplyPortableSettingsImportInput = {
     /** Required (and only used) when `mode` is `ACCEPT_KEYS`. */
     acceptedKeys?: InputMaybe<Array<PortableSettingRefInput>>;
-    /** Revision returned by `previewPortableSettings`; both hashes must match. */
-    expectedRevision: PortableSettingsRevisionInput;
+    /** Both hashes must match for each subset being imported. Unselected revisions are ignored. */
+    expectedRevisions: Array<PortableSettingsRevisionInput>;
     file: Scalars["Upload"]["input"];
     mode: PortableSettingsImportMode;
-    /** Subsets to import; omitted or empty means all of them. */
-    subsets?: Array<PortableSettingsSubset>;
+    /** Select at least one subset. */
+    subsets: Array<PortableSettingsSubset>;
 };
 export declare const AssistantErrorReason: {
     readonly ContextExceeded: "CONTEXT_EXCEEDED";
@@ -471,6 +475,7 @@ export declare const AuthenticationScope: {
     readonly Assistant: "ASSISTANT";
     readonly Offline: "OFFLINE";
     readonly ProfileRead: "PROFILE_READ";
+    readonly SettingsSync: "SETTINGS_SYNC";
 };
 export type AuthenticationScope = (typeof AuthenticationScope)[keyof typeof AuthenticationScope];
 export type AuthenticationState = {
@@ -971,19 +976,37 @@ export type CloudUser = {
     plugins: Array<PluginFrontend>;
     portableSettings: PortableSettings;
     previewPortableSettings: PortableSettingsPreview;
+    previewSettingsSnapshot?: Maybe<SettingsSnapshotPreview>;
     profile: UserProfile;
     settings?: Maybe<UserSettings>;
+    settingsSnapshots: Array<SettingsSnapshot>;
 };
 export type CloudUserPreviewPortableSettingsArgs = {
     data: Scalars["JSON"]["input"];
-    subsets?: Array<PortableSettingsSubset>;
+    subsets: Array<PortableSettingsSubset>;
+};
+export type CloudUserPreviewSettingsSnapshotArgs = {
+    name: Scalars["String"]["input"];
+    subsets: Array<PortableSettingsSubset>;
 };
 export type CloudUserError = UserError & {
     code: Scalars["String"]["output"];
     reason: CloudErrorReason;
 };
+export type CompactInfo = {
+    freeBytesToVacuum: Scalars["BigInt"]["output"];
+    reclaimedBytes: Scalars["BigInt"]["output"];
+    usedBytes: Scalars["BigInt"]["output"];
+};
+export type CompactTask = Task & {
+    createdAt: Scalars["DateTime"]["output"];
+    id: Scalars["ID"]["output"];
+    info?: Maybe<CompactInfo>;
+    projectId: Scalars["ID"]["output"];
+};
 export declare const CompressStage: {
     readonly Apply: "APPLY";
+    readonly Build: "BUILD";
     readonly Clean: "CLEAN";
     readonly Train: "TRAIN";
 };
@@ -1599,7 +1622,7 @@ export type DeleteInterceptEntryPayload = {
     deletedId?: Maybe<Scalars["ID"]["output"]>;
     userError?: Maybe<DeleteInterceptEntryError>;
 };
-export type DeleteOobSessionError = OtherUserError | PermissionDeniedUserError | ReadOnlyUserError;
+export type DeleteOobSessionError = OtherUserError | ReadOnlyUserError;
 export type DeleteOobSessionPayload = {
     deletedHostname?: Maybe<Scalars["String"]["output"]>;
     error?: Maybe<DeleteOobSessionError>;
@@ -1622,6 +1645,12 @@ export type DeleteReplaySessionsPayload = {
 };
 export type DeleteScopePayload = {
     deletedId: Scalars["ID"]["output"];
+};
+export type DeleteSettingsSnapshotError = CloudUserError | OtherUserError;
+export type DeleteSettingsSnapshotPayload = {
+    /** Null when the snapshot was not found. */
+    deletedName?: Maybe<Scalars["String"]["output"]>;
+    error?: Maybe<DeleteSettingsSnapshotError>;
 };
 export type DeleteSitemapEntriesError = OtherUserError | UnknownIdUserError;
 export type DeleteSitemapEntriesPayload = {
@@ -1840,8 +1869,8 @@ export type ExportPluginPackageDataPayload = {
     export?: Maybe<DataExportOnDemand>;
 };
 export type ExportPortableSettingsInput = {
-    /** Subsets to export; omitted or empty means all of them. */
-    subsets?: Array<PortableSettingsSubset>;
+    /** Select at least one subset. */
+    subsets: Array<PortableSettingsSubset>;
 };
 export type ExportSitemapEntriesError = OtherUserError | PermissionDeniedUserError;
 export type ExportSitemapEntriesFilter = {
@@ -2026,7 +2055,7 @@ export type GuestUser = {
 };
 export type GuestUserPreviewPortableSettingsArgs = {
     data: Scalars["JSON"]["input"];
-    subsets?: Array<PortableSettingsSubset>;
+    subsets: Array<PortableSettingsSubset>;
 };
 export type Httpql = {
     code: Scalars["String"]["output"];
@@ -2395,6 +2424,7 @@ export type MutationRoot = {
     deleteReplaySessionCollection: DeleteReplaySessionCollectionPayload;
     deleteReplaySessions: DeleteReplaySessionsPayload;
     deleteScope: DeleteScopePayload;
+    deleteSettingsSnapshot: DeleteSettingsSnapshotPayload;
     deleteSitemapEntries: DeleteSitemapEntriesPayload;
     deleteTamperRule: DeleteTamperRulePayload;
     deleteTamperRuleCollection: DeleteTamperRuleCollectionPayload;
@@ -2477,7 +2507,9 @@ export type MutationRoot = {
     startAutomateTask: StartAutomateTaskPayload;
     startDeleteStreamWsMessageTask: StartDeleteStreamWsMessageTaskPayload;
     startExportRequestsTask: StartExportRequestsTaskPayload;
+    startProjectCompactTask: StartCompactTaskPayload;
     startProjectCompressTask: StartCompressTaskPayload;
+    startProjectVacuumTask: StartVacuumTaskPayload;
     startReplayTask: StartReplayTaskPayload;
     stopReplayWsTasks: StopReplayWsTaskPayload;
     testAIProvider: TestAiProviderPayload;
@@ -2524,6 +2556,7 @@ export type MutationRoot = {
     updateViewerSettings: UpdateViewerSettingsPayload;
     updateWorkflow: UpdateWorkflowPayload;
     uploadHostedFile: UploadHostedFilePayload;
+    uploadSettingsSnapshot: UploadSettingsSnapshotPayload;
 };
 export type MutationRootApplyPortableSettingsImportArgs = {
     input: ApplyPortableSettingsImportInput;
@@ -2682,6 +2715,9 @@ export type MutationRootDeleteReplaySessionsArgs = {
 };
 export type MutationRootDeleteScopeArgs = {
     id: Scalars["ID"]["input"];
+};
+export type MutationRootDeleteSettingsSnapshotArgs = {
+    name: Scalars["String"]["input"];
 };
 export type MutationRootDeleteSitemapEntriesArgs = {
     ids: Array<Scalars["ID"]["input"]>;
@@ -2939,6 +2975,9 @@ export type MutationRootStartDeleteStreamWsMessageTaskArgs = {
 export type MutationRootStartExportRequestsTaskArgs = {
     input: StartExportRequestsTaskInput;
 };
+export type MutationRootStartProjectCompactTaskArgs = {
+    projectId: Scalars["ID"]["input"];
+};
 export type MutationRootStartProjectCompressTaskArgs = {
     projectId: Scalars["ID"]["input"];
 };
@@ -3106,6 +3145,9 @@ export type MutationRootUpdateWorkflowArgs = {
 };
 export type MutationRootUploadHostedFileArgs = {
     input: UploadHostedFileInput;
+};
+export type MutationRootUploadSettingsSnapshotArgs = {
+    input: UploadSettingsSnapshotInput;
 };
 export type NameTakenUserError = UserError & {
     code: Scalars["String"]["output"];
@@ -3404,13 +3446,15 @@ export declare const PortableSettingsImportMode: {
     readonly SkipCollisions: "SKIP_COLLISIONS";
 };
 export type PortableSettingsImportMode = (typeof PortableSettingsImportMode)[keyof typeof PortableSettingsImportMode];
-export type PortableSettingsIssue = DuplicatePortableSettings | UnknownPortableSettings;
+export type PortableSettingsIssue = DuplicatePortableSettings | PortableSettingsSkippedSubset | UnknownPortableSettings;
 export type PortableSettingsPreview = {
     collisions: Array<PortableSettingsPreviewCollision>;
     deletes: Array<PortableSettingsPreviewEntry>;
     issues: Array<PortableSettingsIssue>;
     new: Array<PortableSettingsPreviewEntry>;
-    revision: PortableSettingsRevision;
+    /** One revision per selected subset successfully decoded from the payload. */
+    revisions: Array<PortableSettingsRevision>;
+    subsets: Array<PortableSettingsSubset>;
 };
 export type PortableSettingsPreviewCollision = {
     after: Scalars["JSON"]["output"];
@@ -3424,10 +3468,22 @@ export type PortableSettingsPreviewEntry = {
 export type PortableSettingsRevision = {
     acknowledgement: Scalars["String"]["output"];
     storage: Scalars["String"]["output"];
+    subset: PortableSettingsSubset;
 };
 export type PortableSettingsRevisionInput = {
     acknowledgement: Scalars["String"]["input"];
     storage: Scalars["String"]["input"];
+    subset: PortableSettingsSubset;
+};
+export declare const PortableSettingsSkipReason: {
+    readonly Malformed: "MALFORMED";
+    readonly UnknownSubset: "UNKNOWN_SUBSET";
+    readonly UnsupportedVersion: "UNSUPPORTED_VERSION";
+};
+export type PortableSettingsSkipReason = (typeof PortableSettingsSkipReason)[keyof typeof PortableSettingsSkipReason];
+export type PortableSettingsSkippedSubset = {
+    reason: PortableSettingsSkipReason;
+    subset: Scalars["String"]["output"];
 };
 export declare const PortableSettingsSubset: {
     readonly Shortcuts: "SHORTCUTS";
@@ -3452,6 +3508,8 @@ export type Project = {
     status: ProjectStatus;
     temporary: Scalars["Boolean"]["output"];
     updatedAt: Scalars["DateTime"]["output"];
+    vacuumInfo: VacuumInfo;
+    vacuumState: VacuumState;
     version: Scalars["String"]["output"];
 };
 export type ProjectConfig = {
@@ -3468,6 +3526,8 @@ export declare const ProjectErrorReason: {
     readonly Deleting: "DELETING";
     readonly Exporting: "EXPORTING";
     readonly InvalidVersion: "INVALID_VERSION";
+    readonly NotEnoughNewSamples: "NOT_ENOUGH_NEW_SAMPLES";
+    readonly NotEnoughSamples: "NOT_ENOUGH_SAMPLES";
     readonly NotReady: "NOT_READY";
     readonly PoolBusy: "POOL_BUSY";
     readonly TooRecent: "TOO_RECENT";
@@ -3480,9 +3540,13 @@ export declare const ProjectSelectOnStart: {
 };
 export type ProjectSelectOnStart = (typeof ProjectSelectOnStart)[keyof typeof ProjectSelectOnStart];
 export declare const ProjectStatus: {
+    readonly BackingUp: "BACKING_UP";
+    readonly Compacting: "COMPACTING";
+    readonly Compressing: "COMPRESSING";
     readonly Error: "ERROR";
     readonly Ready: "READY";
     readonly Restoring: "RESTORING";
+    readonly Vacuuming: "VACUUMING";
 };
 export type ProjectStatus = (typeof ProjectStatus)[keyof typeof ProjectStatus];
 export type ProjectUserError = UserError & {
@@ -3548,6 +3612,7 @@ export type QueryRoot = {
     pluginPackageData?: Maybe<PluginPackageData>;
     pluginPackageDocuments?: Maybe<StorePluginPackageDocuments>;
     pluginPackages: Array<PluginPackage>;
+    project?: Maybe<Project>;
     projects: Array<Project>;
     replayEntry?: Maybe<ReplayEntry>;
     replaySession?: Maybe<ReplaySession>;
@@ -3694,6 +3759,9 @@ export type QueryRootPluginPackageDataArgs = {
 };
 export type QueryRootPluginPackageDocumentsArgs = {
     manifestId: Scalars["ID"]["input"];
+};
+export type QueryRootProjectArgs = {
+    id: Scalars["ID"]["input"];
 };
 export type QueryRootReplayEntryArgs = {
     id: Scalars["ID"]["input"];
@@ -4426,12 +4494,12 @@ export type Runtime = {
     version: Scalars["String"]["output"];
     workspace?: Maybe<Workspace>;
 };
+export type RuntimeRecentLogsArgs = {
+    lines: Scalars["Int"]["input"];
+};
 export type RuntimeListener = {
     port: Scalars["Port"]["output"];
     usage: ListenerUsage;
-};
-export type RuntimeRecentLogsArgs = {
-    lines: Scalars["Int"]["input"];
 };
 export type Scope = {
     allowlist: Array<Scalars["String"]["output"]>;
@@ -4551,6 +4619,18 @@ export type SettingsNetworkStack = (typeof SettingsNetworkStack)[keyof typeof Se
 export type SettingsOnboardingInput = {
     analytic: Scalars["Boolean"]["input"];
 };
+export type SettingsSnapshot = {
+    createdAt: Scalars["DateTime"]["output"];
+    name: Scalars["String"]["output"];
+};
+export type SettingsSnapshotPreview = {
+    createdAt: Scalars["DateTime"]["output"];
+    name: Scalars["String"]["output"];
+    preview: PortableSettingsPreview;
+};
+export type SettingsSnapshotsChangedPayload = {
+    userId: Scalars["ID"]["output"];
+};
 export declare const SitemapDescendantsDepth: {
     readonly All: "ALL";
     readonly Direct: "DIRECT";
@@ -4638,6 +4718,11 @@ export type StartAuthenticationFlowPayload = {
 export type StartAutomateTaskPayload = {
     automateTask?: Maybe<AutomateTask>;
 };
+export type StartCompactTaskError = OtherUserError | TaskInProgressUserError;
+export type StartCompactTaskPayload = {
+    error?: Maybe<StartCompactTaskError>;
+    task?: Maybe<CompactTask>;
+};
 export type StartCompressTaskError = OtherUserError | TaskInProgressUserError;
 export type StartCompressTaskPayload = {
     error?: Maybe<StartCompressTaskError>;
@@ -4674,6 +4759,11 @@ export type StartReplayTaskError = CloudUserError | OtherUserError | PermissionD
 export type StartReplayTaskPayload = {
     error?: Maybe<StartReplayTaskError>;
     task?: Maybe<ReplayTask>;
+};
+export type StartVacuumTaskError = OtherUserError | TaskInProgressUserError;
+export type StartVacuumTaskPayload = {
+    error?: Maybe<StartVacuumTaskError>;
+    task?: Maybe<VacuumTask>;
 };
 export type StartedBackupTaskPayload = {
     task: BackupTask;
@@ -4984,6 +5074,7 @@ export type SubscriptionRoot = {
     updatedWorkflow: UpdatedWorkflowPayload;
     uploadedHostedFile: UploadedHostedFilePayload;
     viewerPortableSettingsChanged: PortableSettingsChangedPayload;
+    viewerSettingsSnapshotsChanged: SettingsSnapshotsChangedPayload;
 };
 export type SubscriptionRootCreatedAuthenticationTokenArgs = {
     requestId: Scalars["ID"]["input"];
@@ -5905,10 +5996,10 @@ export type UpdateFindingPayload = {
 };
 export type UpdatePortableSettingsInput = {
     data: Scalars["JSON"]["input"];
-    /** Revision `previewPortableSettings` returned; both hashes must match. */
-    expectedRevision: PortableSettingsRevisionInput;
-    /** Subsets to write; omitted or empty means all of them. */
-    subsets?: Array<PortableSettingsSubset>;
+    /** Both hashes must match for each subset being written. Unselected revisions are ignored. */
+    expectedRevisions: Array<PortableSettingsRevisionInput>;
+    /** Select at least one subset. */
+    subsets: Array<PortableSettingsSubset>;
 };
 export type UpdatePortableSettingsPayload = {
     settings: PortableSettings;
@@ -6257,6 +6348,19 @@ export type UploadHostedFileInput = {
 export type UploadHostedFilePayload = {
     hostedFile?: Maybe<HostedFile>;
 };
+export type UploadSettingsSnapshotError = CloudUserError | OtherUserError;
+export type UploadSettingsSnapshotInput = {
+    /** Trimmed; 1 to 240 characters. */
+    name: Scalars["String"]["input"];
+    /** At least one. The selected subsets are captured from current local rows. */
+    subsets: Array<PortableSettingsSubset>;
+};
+export type UploadSettingsSnapshotPayload = {
+    /** False when an existing snapshot with this name was replaced. */
+    created: Scalars["Boolean"]["output"];
+    error?: Maybe<UploadSettingsSnapshotError>;
+    snapshot?: Maybe<SettingsSnapshot>;
+};
 export type UploadedBrowserPayload = {
     browser: Browser;
 };
@@ -6327,6 +6431,21 @@ export type UserSubscription = {
 };
 export type UserSubscriptionPlan = {
     name: Scalars["String"]["output"];
+};
+export type VacuumInfo = {
+    freeBytesToVacuum: Scalars["BigInt"]["output"];
+    totalBytes: Scalars["BigInt"]["output"];
+    usedBytes: Scalars["BigInt"]["output"];
+};
+export declare const VacuumState: {
+    readonly Full: "FULL";
+    readonly Incremental: "INCREMENTAL";
+};
+export type VacuumState = (typeof VacuumState)[keyof typeof VacuumState];
+export type VacuumTask = Task & {
+    createdAt: Scalars["DateTime"]["output"];
+    id: Scalars["ID"]["output"];
+    projectId: Scalars["ID"]["output"];
 };
 export declare const WsErrorReason: {
     readonly CouldNotUpgradeConnection: "COULD_NOT_UPGRADE_CONNECTION";
@@ -9530,12 +9649,18 @@ export type RestoreBackupTaskMetaFragment = {
         temporary: boolean;
         size: number;
         compressionState: CompressionState;
+        vacuumState: VacuumState;
         createdAt: Date;
         updatedAt: Date;
         readOnly: boolean;
         backups: Array<{
             id: string;
         }>;
+        vacuumInfo: {
+            totalBytes: bigint;
+            freeBytesToVacuum: bigint;
+            usedBytes: bigint;
+        };
     };
 };
 export type FinishedBackupTaskSuccessFullFragment = {
@@ -9606,12 +9731,18 @@ export type FinishedRestoreBackupTaskSuccessFullFragment = {
             temporary: boolean;
             size: number;
             compressionState: CompressionState;
+            vacuumState: VacuumState;
             createdAt: Date;
             updatedAt: Date;
             readOnly: boolean;
             backups: Array<{
                 id: string;
             }>;
+            vacuumInfo: {
+                totalBytes: bigint;
+                freeBytesToVacuum: bigint;
+                usedBytes: bigint;
+            };
         };
     };
 };
@@ -9713,12 +9844,18 @@ export type RestoreBackupTasksQuery = {
             temporary: boolean;
             size: number;
             compressionState: CompressionState;
+            vacuumState: VacuumState;
             createdAt: Date;
             updatedAt: Date;
             readOnly: boolean;
             backups: Array<{
                 id: string;
             }>;
+            vacuumInfo: {
+                totalBytes: bigint;
+                freeBytesToVacuum: bigint;
+                usedBytes: bigint;
+            };
         };
     }>;
 };
@@ -9835,12 +9972,18 @@ export type RestoreBackupFromFileMutation = {
                 temporary: boolean;
                 size: number;
                 compressionState: CompressionState;
+                vacuumState: VacuumState;
                 createdAt: Date;
                 updatedAt: Date;
                 readOnly: boolean;
                 backups: Array<{
                     id: string;
                 }>;
+                vacuumInfo: {
+                    totalBytes: bigint;
+                    freeBytesToVacuum: bigint;
+                    usedBytes: bigint;
+                };
             };
         } | undefined | null;
     };
@@ -9889,12 +10032,18 @@ export type RestoreBackupMutation = {
                 temporary: boolean;
                 size: number;
                 compressionState: CompressionState;
+                vacuumState: VacuumState;
                 createdAt: Date;
                 updatedAt: Date;
                 readOnly: boolean;
                 backups: Array<{
                     id: string;
                 }>;
+                vacuumInfo: {
+                    totalBytes: bigint;
+                    freeBytesToVacuum: bigint;
+                    usedBytes: bigint;
+                };
             };
         } | undefined | null;
     };
@@ -10077,12 +10226,18 @@ export type StartedRestoreBackupTaskSubscription = {
                 temporary: boolean;
                 size: number;
                 compressionState: CompressionState;
+                vacuumState: VacuumState;
                 createdAt: Date;
                 updatedAt: Date;
                 readOnly: boolean;
                 backups: Array<{
                     id: string;
                 }>;
+                vacuumInfo: {
+                    totalBytes: bigint;
+                    freeBytesToVacuum: bigint;
+                    usedBytes: bigint;
+                };
             };
         };
     };
@@ -10137,12 +10292,18 @@ export type FinishedRetoreBackupTaskSubscription = {
                 temporary: boolean;
                 size: number;
                 compressionState: CompressionState;
+                vacuumState: VacuumState;
                 createdAt: Date;
                 updatedAt: Date;
                 readOnly: boolean;
                 backups: Array<{
                     id: string;
                 }>;
+                vacuumInfo: {
+                    totalBytes: bigint;
+                    freeBytesToVacuum: bigint;
+                    usedBytes: bigint;
+                };
             };
         };
     };
@@ -22785,10 +22946,6 @@ export type DeleteOobSessionMutation = {
             __typename: "OtherUserError";
             code: string;
         } | {
-            __typename: "PermissionDeniedUserError";
-            code: string;
-            permissionDeniedReason: PermissionDeniedErrorReason;
-        } | {
             __typename: "ReadOnlyUserError";
             code: string;
         } | undefined | null;
@@ -23723,8 +23880,14 @@ export type PortableSettingRefFullFragment = {
     subset: PortableSettingsSubset;
     identifier: string;
 };
+export type PortableSettingsSkippedSubsetFullFragment = {
+    __typename: "PortableSettingsSkippedSubset";
+    subset: string;
+    reason: PortableSettingsSkipReason;
+};
 export type PortableSettingsPreviewFullFragment = {
     __typename: "PortableSettingsPreview";
+    subsets: Array<PortableSettingsSubset>;
     new: Array<{
         __typename: "PortableSettingsPreviewEntry";
         value: unknown;
@@ -23763,14 +23926,19 @@ export type PortableSettingsPreviewFullFragment = {
             identifier: string;
         };
     } | {
+        __typename: "PortableSettingsSkippedSubset";
+        subset: string;
+        reason: PortableSettingsSkipReason;
+    } | {
         __typename: "UnknownPortableSettings";
         data: unknown;
     }>;
-    revision: {
+    revisions: Array<{
         __typename: "PortableSettingsRevision";
+        subset: PortableSettingsSubset;
         storage: string;
         acknowledgement: string;
-    };
+    }>;
 };
 export type PortableSettingsQueryVariables = Exact<{
     [key: string]: never;
@@ -23802,6 +23970,7 @@ export type PreviewPortableSettingsQuery = {
         id: string;
         previewPortableSettings: {
             __typename: "PortableSettingsPreview";
+            subsets: Array<PortableSettingsSubset>;
             new: Array<{
                 __typename: "PortableSettingsPreviewEntry";
                 value: unknown;
@@ -23840,20 +24009,26 @@ export type PreviewPortableSettingsQuery = {
                     identifier: string;
                 };
             } | {
+                __typename: "PortableSettingsSkippedSubset";
+                subset: string;
+                reason: PortableSettingsSkipReason;
+            } | {
                 __typename: "UnknownPortableSettings";
                 data: unknown;
             }>;
-            revision: {
+            revisions: Array<{
                 __typename: "PortableSettingsRevision";
+                subset: PortableSettingsSubset;
                 storage: string;
                 acknowledgement: string;
-            };
+            }>;
         };
     } | {
         __typename: "GuestUser";
         id: string;
         previewPortableSettings: {
             __typename: "PortableSettingsPreview";
+            subsets: Array<PortableSettingsSubset>;
             new: Array<{
                 __typename: "PortableSettingsPreviewEntry";
                 value: unknown;
@@ -23892,14 +24067,19 @@ export type PreviewPortableSettingsQuery = {
                     identifier: string;
                 };
             } | {
+                __typename: "PortableSettingsSkippedSubset";
+                subset: string;
+                reason: PortableSettingsSkipReason;
+            } | {
                 __typename: "UnknownPortableSettings";
                 data: unknown;
             }>;
-            revision: {
+            revisions: Array<{
                 __typename: "PortableSettingsRevision";
+                subset: PortableSettingsSubset;
                 storage: string;
                 acknowledgement: string;
-            };
+            }>;
         };
     } | {
         __typename: "ScriptUser";
@@ -23945,6 +24125,11 @@ export type ApplyPortableSettingsImportMutation = {
         } | undefined | null;
     };
 };
+export type VacuumInfoFullFragment = {
+    totalBytes: bigint;
+    freeBytesToVacuum: bigint;
+    usedBytes: bigint;
+};
 export type ProjectFullFragment = {
     __typename: "Project";
     id: string;
@@ -23955,12 +24140,18 @@ export type ProjectFullFragment = {
     temporary: boolean;
     size: number;
     compressionState: CompressionState;
+    vacuumState: VacuumState;
     createdAt: Date;
     updatedAt: Date;
     readOnly: boolean;
     backups: Array<{
         id: string;
     }>;
+    vacuumInfo: {
+        totalBytes: bigint;
+        freeBytesToVacuum: bigint;
+        usedBytes: bigint;
+    };
 };
 export type CurrentProjectFullFragment = {
     project: {
@@ -23973,18 +24164,56 @@ export type CurrentProjectFullFragment = {
         temporary: boolean;
         size: number;
         compressionState: CompressionState;
+        vacuumState: VacuumState;
         createdAt: Date;
         updatedAt: Date;
         readOnly: boolean;
         backups: Array<{
             id: string;
         }>;
+        vacuumInfo: {
+            totalBytes: bigint;
+            freeBytesToVacuum: bigint;
+            usedBytes: bigint;
+        };
     };
     config: {
         stream: {
             stripExtension: boolean;
         };
     };
+};
+export type CompactInfoFragment = {
+    reclaimedBytes: bigint;
+    freeBytesToVacuum: bigint;
+    usedBytes: bigint;
+};
+export type CompactTaskMetaFragment = {
+    __typename: "CompactTask";
+    id: string;
+    projectId: string;
+    createdAt: Date;
+    info?: {
+        reclaimedBytes: bigint;
+        freeBytesToVacuum: bigint;
+        usedBytes: bigint;
+    } | undefined | null;
+};
+export type CompressTaskMetaFragment = {
+    __typename: "CompressTask";
+    createdAt: Date;
+    id: string;
+    percent: number;
+    projectId: string;
+    samplesDone: number;
+    samplesTarget: number;
+    stage: CompressStage;
+};
+export type VacuumTaskMetaFragment = {
+    __typename: "VacuumTask";
+    createdAt: Date;
+    id: string;
+    projectId: string;
 };
 export type CreatedProjectSubscriptionVariables = Exact<{
     [key: string]: never;
@@ -24001,12 +24230,18 @@ export type CreatedProjectSubscription = {
             temporary: boolean;
             size: number;
             compressionState: CompressionState;
+            vacuumState: VacuumState;
             createdAt: Date;
             updatedAt: Date;
             readOnly: boolean;
             backups: Array<{
                 id: string;
             }>;
+            vacuumInfo: {
+                totalBytes: bigint;
+                freeBytesToVacuum: bigint;
+                usedBytes: bigint;
+            };
         };
     };
 };
@@ -24025,12 +24260,18 @@ export type UpdatedProjectSubscription = {
             temporary: boolean;
             size: number;
             compressionState: CompressionState;
+            vacuumState: VacuumState;
             createdAt: Date;
             updatedAt: Date;
             readOnly: boolean;
             backups: Array<{
                 id: string;
             }>;
+            vacuumInfo: {
+                totalBytes: bigint;
+                freeBytesToVacuum: bigint;
+                usedBytes: bigint;
+            };
         };
     };
 };
@@ -24069,12 +24310,18 @@ export type CreateProjectMutation = {
             temporary: boolean;
             size: number;
             compressionState: CompressionState;
+            vacuumState: VacuumState;
             createdAt: Date;
             updatedAt: Date;
             readOnly: boolean;
             backups: Array<{
                 id: string;
             }>;
+            vacuumInfo: {
+                totalBytes: bigint;
+                freeBytesToVacuum: bigint;
+                usedBytes: bigint;
+            };
         } | undefined | null;
         error?: {
             __typename: "CloudUserError";
@@ -24110,12 +24357,18 @@ export type SelectProjectMutation = {
                 temporary: boolean;
                 size: number;
                 compressionState: CompressionState;
+                vacuumState: VacuumState;
                 createdAt: Date;
                 updatedAt: Date;
                 readOnly: boolean;
                 backups: Array<{
                     id: string;
                 }>;
+                vacuumInfo: {
+                    totalBytes: bigint;
+                    freeBytesToVacuum: bigint;
+                    usedBytes: bigint;
+                };
             };
             config: {
                 stream: {
@@ -24173,12 +24426,18 @@ export type RenameProjectMutation = {
             temporary: boolean;
             size: number;
             compressionState: CompressionState;
+            vacuumState: VacuumState;
             createdAt: Date;
             updatedAt: Date;
             readOnly: boolean;
             backups: Array<{
                 id: string;
             }>;
+            vacuumInfo: {
+                totalBytes: bigint;
+                freeBytesToVacuum: bigint;
+                usedBytes: bigint;
+            };
         } | undefined | null;
         error?: {
             __typename: "NameTakenUserError";
@@ -24209,12 +24468,18 @@ export type PersistProjectMutation = {
             temporary: boolean;
             size: number;
             compressionState: CompressionState;
+            vacuumState: VacuumState;
             createdAt: Date;
             updatedAt: Date;
             readOnly: boolean;
             backups: Array<{
                 id: string;
             }>;
+            vacuumInfo: {
+                totalBytes: bigint;
+                freeBytesToVacuum: bigint;
+                usedBytes: bigint;
+            };
         } | undefined | null;
         error?: {
             __typename: "OtherUserError";
@@ -24245,12 +24510,18 @@ export type CurrentProjectQuery = {
             temporary: boolean;
             size: number;
             compressionState: CompressionState;
+            vacuumState: VacuumState;
             createdAt: Date;
             updatedAt: Date;
             readOnly: boolean;
             backups: Array<{
                 id: string;
             }>;
+            vacuumInfo: {
+                totalBytes: bigint;
+                freeBytesToVacuum: bigint;
+                usedBytes: bigint;
+            };
         };
         config: {
             stream: {
@@ -24273,13 +24544,108 @@ export type ProjectsQuery = {
         temporary: boolean;
         size: number;
         compressionState: CompressionState;
+        vacuumState: VacuumState;
         createdAt: Date;
         updatedAt: Date;
         readOnly: boolean;
         backups: Array<{
             id: string;
         }>;
+        vacuumInfo: {
+            totalBytes: bigint;
+            freeBytesToVacuum: bigint;
+            usedBytes: bigint;
+        };
     }>;
+};
+export type UpdatedCompressTaskSubscriptionVariables = Exact<{
+    [key: string]: never;
+}>;
+export type UpdatedCompressTaskSubscription = {
+    updatedCompressTask: {
+        task: {
+            __typename: "CompressTask";
+            createdAt: Date;
+            id: string;
+            percent: number;
+            projectId: string;
+            samplesDone: number;
+            samplesTarget: number;
+            stage: CompressStage;
+        };
+    };
+};
+export type StartProjectCompactTaskMutationVariables = Exact<{
+    id: Scalars["ID"]["input"];
+}>;
+export type StartProjectCompactTaskMutation = {
+    startProjectCompactTask: {
+        task?: {
+            __typename: "CompactTask";
+            id: string;
+            projectId: string;
+            createdAt: Date;
+            info?: {
+                reclaimedBytes: bigint;
+                freeBytesToVacuum: bigint;
+                usedBytes: bigint;
+            } | undefined | null;
+        } | undefined | null;
+        error?: {
+            __typename: "OtherUserError";
+            code: string;
+        } | {
+            __typename: "TaskInProgressUserError";
+            taskId: string;
+            code: string;
+        } | undefined | null;
+    };
+};
+export type StartProjectCompressTaskMutationVariables = Exact<{
+    id: Scalars["ID"]["input"];
+}>;
+export type StartProjectCompressTaskMutation = {
+    startProjectCompressTask: {
+        task?: {
+            __typename: "CompressTask";
+            createdAt: Date;
+            id: string;
+            percent: number;
+            projectId: string;
+            samplesDone: number;
+            samplesTarget: number;
+            stage: CompressStage;
+        } | undefined | null;
+        error?: {
+            __typename: "OtherUserError";
+            code: string;
+        } | {
+            __typename: "TaskInProgressUserError";
+            taskId: string;
+            code: string;
+        } | undefined | null;
+    };
+};
+export type StartProjectVacuumTaskMutationVariables = Exact<{
+    [key: string]: never;
+}>;
+export type StartProjectVacuumTaskMutation = {
+    startProjectVacuumTask: {
+        task?: {
+            __typename: "VacuumTask";
+            createdAt: Date;
+            id: string;
+            projectId: string;
+        } | undefined | null;
+        error?: {
+            __typename: "OtherUserError";
+            code: string;
+        } | {
+            __typename: "TaskInProgressUserError";
+            taskId: string;
+            code: string;
+        } | undefined | null;
+    };
 };
 export type ProjectConfigFullFragment = {
     stream: {
@@ -43585,6 +43951,208 @@ export type DeletedScopeSubscription = {
         deletedScopeId: string;
     };
 };
+export type SettingsSnapshotFullFragment = {
+    __typename: "SettingsSnapshot";
+    name: string;
+    createdAt: Date;
+};
+export type SettingsSnapshotPreviewFullFragment = {
+    __typename: "SettingsSnapshotPreview";
+    name: string;
+    createdAt: Date;
+    preview: {
+        __typename: "PortableSettingsPreview";
+        subsets: Array<PortableSettingsSubset>;
+        new: Array<{
+            __typename: "PortableSettingsPreviewEntry";
+            value: unknown;
+            setting: {
+                __typename: "PortableSettingRef";
+                subset: PortableSettingsSubset;
+                identifier: string;
+            };
+        }>;
+        collisions: Array<{
+            __typename: "PortableSettingsPreviewCollision";
+            before: unknown;
+            after: unknown;
+            setting: {
+                __typename: "PortableSettingRef";
+                subset: PortableSettingsSubset;
+                identifier: string;
+            };
+        }>;
+        deletes: Array<{
+            __typename: "PortableSettingsPreviewEntry";
+            value: unknown;
+            setting: {
+                __typename: "PortableSettingRef";
+                subset: PortableSettingsSubset;
+                identifier: string;
+            };
+        }>;
+        issues: Array<{
+            __typename: "DuplicatePortableSettings";
+            selected: unknown;
+            rejected: Array<unknown>;
+            setting: {
+                __typename: "PortableSettingRef";
+                subset: PortableSettingsSubset;
+                identifier: string;
+            };
+        } | {
+            __typename: "PortableSettingsSkippedSubset";
+            subset: string;
+            reason: PortableSettingsSkipReason;
+        } | {
+            __typename: "UnknownPortableSettings";
+            data: unknown;
+        }>;
+        revisions: Array<{
+            __typename: "PortableSettingsRevision";
+            subset: PortableSettingsSubset;
+            storage: string;
+            acknowledgement: string;
+        }>;
+    };
+};
+export type SettingsSnapshotsQueryVariables = Exact<{
+    [key: string]: never;
+}>;
+export type SettingsSnapshotsQuery = {
+    viewer: {
+        __typename: "CloudUser";
+        id: string;
+        settingsSnapshots: Array<{
+            __typename: "SettingsSnapshot";
+            name: string;
+            createdAt: Date;
+        }>;
+    } | {
+        __typename: "GuestUser";
+    } | {
+        __typename: "ScriptUser";
+    };
+};
+export type PreviewSettingsSnapshotQueryVariables = Exact<{
+    name: Scalars["String"]["input"];
+    subsets: Array<PortableSettingsSubset> | PortableSettingsSubset;
+}>;
+export type PreviewSettingsSnapshotQuery = {
+    viewer: {
+        __typename: "CloudUser";
+        id: string;
+        previewSettingsSnapshot?: {
+            __typename: "SettingsSnapshotPreview";
+            name: string;
+            createdAt: Date;
+            preview: {
+                __typename: "PortableSettingsPreview";
+                subsets: Array<PortableSettingsSubset>;
+                new: Array<{
+                    __typename: "PortableSettingsPreviewEntry";
+                    value: unknown;
+                    setting: {
+                        __typename: "PortableSettingRef";
+                        subset: PortableSettingsSubset;
+                        identifier: string;
+                    };
+                }>;
+                collisions: Array<{
+                    __typename: "PortableSettingsPreviewCollision";
+                    before: unknown;
+                    after: unknown;
+                    setting: {
+                        __typename: "PortableSettingRef";
+                        subset: PortableSettingsSubset;
+                        identifier: string;
+                    };
+                }>;
+                deletes: Array<{
+                    __typename: "PortableSettingsPreviewEntry";
+                    value: unknown;
+                    setting: {
+                        __typename: "PortableSettingRef";
+                        subset: PortableSettingsSubset;
+                        identifier: string;
+                    };
+                }>;
+                issues: Array<{
+                    __typename: "DuplicatePortableSettings";
+                    selected: unknown;
+                    rejected: Array<unknown>;
+                    setting: {
+                        __typename: "PortableSettingRef";
+                        subset: PortableSettingsSubset;
+                        identifier: string;
+                    };
+                } | {
+                    __typename: "PortableSettingsSkippedSubset";
+                    subset: string;
+                    reason: PortableSettingsSkipReason;
+                } | {
+                    __typename: "UnknownPortableSettings";
+                    data: unknown;
+                }>;
+                revisions: Array<{
+                    __typename: "PortableSettingsRevision";
+                    subset: PortableSettingsSubset;
+                    storage: string;
+                    acknowledgement: string;
+                }>;
+            };
+        } | undefined | null;
+    } | {
+        __typename: "GuestUser";
+    } | {
+        __typename: "ScriptUser";
+    };
+};
+export type UploadSettingsSnapshotMutationVariables = Exact<{
+    input: UploadSettingsSnapshotInput;
+}>;
+export type UploadSettingsSnapshotMutation = {
+    uploadSettingsSnapshot: {
+        created: boolean;
+        snapshot?: {
+            __typename: "SettingsSnapshot";
+            name: string;
+            createdAt: Date;
+        } | undefined | null;
+        error?: {
+            __typename: "CloudUserError";
+            code: string;
+            cloudReason: CloudErrorReason;
+        } | {
+            __typename: "OtherUserError";
+            code: string;
+        } | undefined | null;
+    };
+};
+export type DeleteSettingsSnapshotMutationVariables = Exact<{
+    name: Scalars["String"]["input"];
+}>;
+export type DeleteSettingsSnapshotMutation = {
+    deleteSettingsSnapshot: {
+        deletedName?: string | undefined | null;
+        error?: {
+            __typename: "CloudUserError";
+            code: string;
+            cloudReason: CloudErrorReason;
+        } | {
+            __typename: "OtherUserError";
+            code: string;
+        } | undefined | null;
+    };
+};
+export type ViewerSettingsSnapshotsChangedSubscriptionVariables = Exact<{
+    [key: string]: never;
+}>;
+export type ViewerSettingsSnapshotsChangedSubscription = {
+    viewerSettingsSnapshotsChanged: {
+        userId: string;
+    };
+};
 export type SitemapEntryEdgeMetaFragment = {
     __typename: "SitemapEntryEdge";
     cursor: string;
@@ -44505,6 +45073,11 @@ type TaskMeta_AiProviderOAuthTask_Fragment = {
     id: string;
     createdAt: Date;
 };
+type TaskMeta_CompactTask_Fragment = {
+    __typename: "CompactTask";
+    id: string;
+    createdAt: Date;
+};
 type TaskMeta_CompressTask_Fragment = {
     __typename: "CompressTask";
     id: string;
@@ -44525,12 +45098,17 @@ type TaskMeta_ReplayTask_Fragment = {
     id: string;
     createdAt: Date;
 };
+type TaskMeta_VacuumTask_Fragment = {
+    __typename: "VacuumTask";
+    id: string;
+    createdAt: Date;
+};
 type TaskMeta_WorkflowTask_Fragment = {
     __typename: "WorkflowTask";
     id: string;
     createdAt: Date;
 };
-export type TaskMetaFragment = TaskMeta_AiProviderOAuthTask_Fragment | TaskMeta_CompressTask_Fragment | TaskMeta_DataExportTask_Fragment | TaskMeta_DeleteStreamWsMessageTask_Fragment | TaskMeta_ReplayTask_Fragment | TaskMeta_WorkflowTask_Fragment;
+export type TaskMetaFragment = TaskMeta_AiProviderOAuthTask_Fragment | TaskMeta_CompactTask_Fragment | TaskMeta_CompressTask_Fragment | TaskMeta_DataExportTask_Fragment | TaskMeta_DeleteStreamWsMessageTask_Fragment | TaskMeta_ReplayTask_Fragment | TaskMeta_VacuumTask_Fragment | TaskMeta_WorkflowTask_Fragment;
 export type GetTasksQueryVariables = Exact<{
     [key: string]: never;
 }>;
@@ -44544,9 +45122,24 @@ export type GetTasksQuery = {
         verificationUrl: string;
         verificationUrlComplete?: string | undefined | null;
     } | {
-        __typename: "CompressTask";
+        __typename: "CompactTask";
         id: string;
+        projectId: string;
         createdAt: Date;
+        info?: {
+            reclaimedBytes: bigint;
+            freeBytesToVacuum: bigint;
+            usedBytes: bigint;
+        } | undefined | null;
+    } | {
+        __typename: "CompressTask";
+        createdAt: Date;
+        id: string;
+        percent: number;
+        projectId: string;
+        samplesDone: number;
+        samplesTarget: number;
+        stage: CompressStage;
     } | {
         __typename: "DataExportTask";
         id: string;
@@ -45345,6 +45938,11 @@ export type GetTasksQuery = {
             } | undefined | null;
         };
     } | {
+        __typename: "VacuumTask";
+        createdAt: Date;
+        id: string;
+        projectId: string;
+    } | {
         __typename: "WorkflowTask";
         id: string;
         createdAt: Date;
@@ -45389,9 +45987,24 @@ export type StartedTaskSubscription = {
             verificationUrl: string;
             verificationUrlComplete?: string | undefined | null;
         } | {
-            __typename: "CompressTask";
+            __typename: "CompactTask";
             id: string;
+            projectId: string;
             createdAt: Date;
+            info?: {
+                reclaimedBytes: bigint;
+                freeBytesToVacuum: bigint;
+                usedBytes: bigint;
+            } | undefined | null;
+        } | {
+            __typename: "CompressTask";
+            createdAt: Date;
+            id: string;
+            percent: number;
+            projectId: string;
+            samplesDone: number;
+            samplesTarget: number;
+            stage: CompressStage;
         } | {
             __typename: "DataExportTask";
             id: string;
@@ -46189,6 +46802,11 @@ export type StartedTaskSubscription = {
                     raw: string;
                 } | undefined | null;
             };
+        } | {
+            __typename: "VacuumTask";
+            createdAt: Date;
+            id: string;
+            projectId: string;
         } | {
             __typename: "WorkflowTask";
             id: string;
@@ -46220,9 +46838,24 @@ export type FinishedTaskSubscription = {
             verificationUrl: string;
             verificationUrlComplete?: string | undefined | null;
         } | {
-            __typename: "CompressTask";
+            __typename: "CompactTask";
             id: string;
+            projectId: string;
             createdAt: Date;
+            info?: {
+                reclaimedBytes: bigint;
+                freeBytesToVacuum: bigint;
+                usedBytes: bigint;
+            } | undefined | null;
+        } | {
+            __typename: "CompressTask";
+            createdAt: Date;
+            id: string;
+            percent: number;
+            projectId: string;
+            samplesDone: number;
+            samplesTarget: number;
+            stage: CompressStage;
         } | {
             __typename: "DataExportTask";
             id: string;
@@ -47020,6 +47653,11 @@ export type FinishedTaskSubscription = {
                     raw: string;
                 } | undefined | null;
             };
+        } | {
+            __typename: "VacuumTask";
+            createdAt: Date;
+            id: string;
+            projectId: string;
         } | {
             __typename: "WorkflowTask";
             id: string;
@@ -47102,6 +47740,7 @@ export type FinishedTaskSubscription = {
         } | {
             __typename: "ProjectUserError";
             code: string;
+            projectReason: ProjectErrorReason;
         } | {
             __typename: "RankUserError";
             code: string;
@@ -48400,7 +49039,8 @@ export declare const FinishedBackupTaskCancelledFullFragmentDoc = "\n    fragmen
 export declare const InternalUserErrorFullFragmentDoc = "\n    fragment internalUserErrorFull on InternalUserError {\n  ...userErrorFull\n  message\n}\n    ";
 export declare const BackupUserErrorFullFragmentDoc = "\n    fragment backupUserErrorFull on BackupUserError {\n  ...userErrorFull\n  reason\n}\n    ";
 export declare const FinishedBackupTaskErrorFullFragmentDoc = "\n    fragment finishedBackupTaskErrorFull on FinishedBackupTaskError {\n  __typename\n  taskId\n  error {\n    ... on OtherUserError {\n      ...otherUserErrorFull\n    }\n    ... on InternalUserError {\n      ...internalUserErrorFull\n    }\n    ... on BackupUserError {\n      ...backupUserErrorFull\n    }\n  }\n}\n    ";
-export declare const ProjectFullFragmentDoc = "\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n}\n    ";
+export declare const VacuumInfoFullFragmentDoc = "\n    fragment vacuumInfoFull on VacuumInfo {\n  totalBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    ";
+export declare const ProjectFullFragmentDoc = "\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  vacuumState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n  vacuumInfo {\n    ...vacuumInfoFull\n  }\n}\n    ";
 export declare const RestoreBackupTaskMetaFragmentDoc = "\n    fragment restoreBackupTaskMeta on RestoreBackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n  project {\n    ...projectFull\n  }\n}\n    ";
 export declare const FinishedRestoreBackupTaskSuccessFullFragmentDoc = "\n    fragment finishedRestoreBackupTaskSuccessFull on FinishedRestoreBackupTaskSuccess {\n  __typename\n  task {\n    ...restoreBackupTaskMeta\n  }\n}\n    ";
 export declare const FinishedRestoreBackupTaskCancelledFullFragmentDoc = "\n    fragment finishedRestoreBackupTaskCancelledFull on FinishedRestoreBackupTaskCancelled {\n  __typename\n  taskId\n}\n    ";
@@ -48524,11 +49164,13 @@ export declare const PluginWorkflowFullFragmentDoc = "\n    fragment pluginWorkf
 export declare const PluginPackageFullFragmentDoc = "\n    fragment pluginPackageFull on PluginPackage {\n  ...pluginPackageMeta\n  plugins {\n    ... on PluginFrontend {\n      ...pluginFrontendFull\n    }\n    ... on PluginBackend {\n      ...pluginBackendFull\n    }\n    ... on PluginWorkflow {\n      ...pluginWorkflowFull\n    }\n  }\n}\n    ";
 export declare const StorePluginPackageFullFragmentDoc = "\n    fragment storePluginPackageFull on StorePluginPackage {\n  author {\n    email\n    name\n    url\n  }\n  description\n  downloads\n  license\n  manifestId\n  name\n  repository\n  version\n  official\n  quality\n  readmeUrl\n  changelogUrl\n}\n    ";
 export declare const PluginPackageDataFullFragmentDoc = "\n    fragment pluginPackageDataFull on PluginPackageData {\n  key\n  value\n  flags {\n    exportable\n  }\n  package {\n    id\n  }\n}\n    ";
-export declare const PortableSettingRefFullFragmentDoc = "\n    fragment portableSettingRefFull on PortableSettingRef {\n  __typename\n  subset\n  identifier\n}\n    ";
-export declare const PortableSettingsPreviewFullFragmentDoc = "\n    fragment portableSettingsPreviewFull on PortableSettingsPreview {\n  __typename\n  new {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  collisions {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    before\n    after\n  }\n  deletes {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  issues {\n    __typename\n    ... on UnknownPortableSettings {\n      data\n    }\n    ... on DuplicatePortableSettings {\n      setting {\n        ...portableSettingRefFull\n      }\n      selected\n      rejected\n    }\n  }\n  revision {\n    __typename\n    storage\n    acknowledgement\n  }\n}\n    ";
 export declare const ProjectConfigStreamFullFragmentDoc = "\n    fragment projectConfigStreamFull on ProjectConfigStream {\n  stripExtension\n}\n    ";
 export declare const ProjectConfigFullFragmentDoc = "\n    fragment projectConfigFull on ProjectConfig {\n  stream {\n    ...projectConfigStreamFull\n  }\n}\n    ";
 export declare const CurrentProjectFullFragmentDoc = "\n    fragment currentProjectFull on CurrentProject {\n  project {\n    ...projectFull\n  }\n  config {\n    ...projectConfigFull\n  }\n}\n    ";
+export declare const CompactInfoFragmentDoc = "\n    fragment compactInfo on CompactInfo {\n  reclaimedBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    ";
+export declare const CompactTaskMetaFragmentDoc = "\n    fragment compactTaskMeta on CompactTask {\n  __typename\n  id\n  projectId\n  createdAt\n  info {\n    ...compactInfo\n  }\n}\n    ";
+export declare const CompressTaskMetaFragmentDoc = "\n    fragment compressTaskMeta on CompressTask {\n  __typename\n  createdAt\n  id\n  percent\n  projectId\n  samplesDone\n  samplesTarget\n  stage\n}\n    ";
+export declare const VacuumTaskMetaFragmentDoc = "\n    fragment vacuumTaskMeta on VacuumTask {\n  __typename\n  createdAt\n  id\n  projectId\n}\n    ";
 export declare const ReplayEntryHttpDraftMetaFragmentDoc = "\n    fragment replayEntryHttpDraftMeta on ReplayEntryHttpDraft {\n  __typename\n  connection {\n    ...connectionInfoFull\n  }\n  raw\n}\n    ";
 export declare const ReplayEntryHttpMetaFragmentDoc = "\n    fragment replayEntryHttpMeta on ReplayEntryHttp {\n  __typename\n  id\n  error\n  session {\n    id\n  }\n  createdAt\n  connection {\n    ...connectionInfoFull\n  }\n  draft {\n    ...replayEntryHttpDraftMeta\n  }\n  request {\n    ...requestMeta\n  }\n}\n    ";
 export declare const ReplayEntryWsMetaFragmentDoc = "\n    fragment replayEntryWsMeta on ReplayEntryWs {\n  __typename\n  id\n  error\n  session {\n    id\n  }\n  createdAt\n  http {\n    ...replayEntryHttpMeta\n  }\n}\n    ";
@@ -48570,6 +49212,11 @@ export declare const ReleaseFullFragmentDoc = "\n    fragment releaseFull on Rel
 export declare const CloudStatusFullFragmentDoc = "\n    fragment cloudStatusFull on CloudStatus {\n  __typename\n  sync\n}\n    ";
 export declare const LogLineFullFragmentDoc = "\n    fragment logLineFull on LogLine {\n  __typename\n  level\n  message\n  target\n  timestamp\n}\n    ";
 export declare const ScopeFullFragmentDoc = "\n    fragment scopeFull on Scope {\n  __typename\n  id\n  name\n  allowlist\n  denylist\n  indexed\n}\n    ";
+export declare const SettingsSnapshotFullFragmentDoc = "\n    fragment settingsSnapshotFull on SettingsSnapshot {\n  __typename\n  name\n  createdAt\n}\n    ";
+export declare const PortableSettingRefFullFragmentDoc = "\n    fragment portableSettingRefFull on PortableSettingRef {\n  __typename\n  subset\n  identifier\n}\n    ";
+export declare const PortableSettingsSkippedSubsetFullFragmentDoc = "\n    fragment portableSettingsSkippedSubsetFull on PortableSettingsSkippedSubset {\n  __typename\n  subset\n  reason\n}\n    ";
+export declare const PortableSettingsPreviewFullFragmentDoc = "\n    fragment portableSettingsPreviewFull on PortableSettingsPreview {\n  __typename\n  new {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  collisions {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    before\n    after\n  }\n  deletes {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  issues {\n    __typename\n    ... on UnknownPortableSettings {\n      data\n    }\n    ... on DuplicatePortableSettings {\n      setting {\n        ...portableSettingRefFull\n      }\n      selected\n      rejected\n    }\n    ... on PortableSettingsSkippedSubset {\n      ...portableSettingsSkippedSubsetFull\n    }\n  }\n  subsets\n  revisions {\n    __typename\n    subset\n    storage\n    acknowledgement\n  }\n}\n    ";
+export declare const SettingsSnapshotPreviewFullFragmentDoc = "\n    fragment settingsSnapshotPreviewFull on SettingsSnapshotPreview {\n  __typename\n  name\n  createdAt\n  preview {\n    ...portableSettingsPreviewFull\n  }\n}\n    ";
 export declare const SitemapEntryMetaFragmentDoc = "\n    fragment sitemapEntryMeta on SitemapEntry {\n  __typename\n  id\n  label\n  kind\n  parentId\n  metadata {\n    ... on SitemapEntryMetadataDomain {\n      isTls\n      port\n    }\n  }\n  hasDescendants\n}\n    ";
 export declare const SitemapEntryEdgeMetaFragmentDoc = "\n    fragment sitemapEntryEdgeMeta on SitemapEntryEdge {\n  __typename\n  cursor\n  node {\n    ...sitemapEntryMeta\n  }\n}\n    ";
 export declare const StreamMetaFragmentDoc = "\n    fragment streamMeta on Stream {\n  __typename\n  id\n  createdAt\n  direction\n  host\n  isTls\n  path\n  port\n  protocol\n  source\n  color\n}\n    ";
@@ -48653,12 +49300,12 @@ export declare const DeletedAutomateSessionDocument = "\n    subscription delete
 export declare const BackupsDocument = "\n    query backups {\n  backups {\n    ...backupMeta\n  }\n}\n    \n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    ";
 export declare const BackupUriDocument = "\n    query backupUri($id: ID!) {\n  backup(id: $id) {\n    downloadUri\n  }\n}\n    ";
 export declare const BackupTasksDocument = "\n    query backupTasks {\n  backupTasks {\n    ...backupTaskMeta\n  }\n}\n    \n    fragment backupTaskMeta on BackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n}\n    \n\n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    ";
-export declare const RestoreBackupTasksDocument = "\n    query restoreBackupTasks {\n  restoreBackupTasks {\n    ...restoreBackupTaskMeta\n  }\n}\n    \n    fragment restoreBackupTaskMeta on RestoreBackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n  project {\n    ...projectFull\n  }\n}\n    \n\n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    \n\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n}\n    ";
+export declare const RestoreBackupTasksDocument = "\n    query restoreBackupTasks {\n  restoreBackupTasks {\n    ...restoreBackupTaskMeta\n  }\n}\n    \n    fragment restoreBackupTaskMeta on RestoreBackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n  project {\n    ...projectFull\n  }\n}\n    \n\n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    \n\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  vacuumState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n  vacuumInfo {\n    ...vacuumInfoFull\n  }\n}\n    \n\n    fragment vacuumInfoFull on VacuumInfo {\n  totalBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    ";
 export declare const CreateBackupDocument = "\n    mutation createBackup($id: ID!) {\n  createBackup(projectId: $id) {\n    task {\n      ...backupTaskMeta\n    }\n    error {\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n      ... on TaskInProgressUserError {\n        ...taskInProgressUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment backupTaskMeta on BackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n}\n    \n\n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment taskInProgressUserErrorFull on TaskInProgressUserError {\n  ...userErrorFull\n  taskId\n}\n    ";
 export declare const DeleteBackupDocument = "\n    mutation deleteBackup($id: ID!) {\n  deleteBackup(id: $id) {\n    deletedId\n    error {\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n      ... on TaskInProgressUserError {\n        ...taskInProgressUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment taskInProgressUserErrorFull on TaskInProgressUserError {\n  ...userErrorFull\n  taskId\n}\n    ";
 export declare const RenameBackupDocument = "\n    mutation renameBackup($id: ID!, $name: String!) {\n  renameBackup(id: $id, name: $name) {\n    backup {\n      ...backupMeta\n    }\n  }\n}\n    \n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    ";
-export declare const RestoreBackupFromFileDocument = "\n    mutation restoreBackupFromFile($name: String!, $file: Upload!) {\n  restoreBackup(input: {name: $name, source: {file: $file}}) {\n    error {\n      ... on NameTakenUserError {\n        ...nameTakenUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n    }\n    task {\n      ...restoreBackupTaskMeta\n    }\n  }\n}\n    \n    fragment nameTakenUserErrorFull on NameTakenUserError {\n  ...userErrorFull\n  name\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment restoreBackupTaskMeta on RestoreBackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n  project {\n    ...projectFull\n  }\n}\n    \n\n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    \n\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n}\n    ";
-export declare const RestoreBackupDocument = "\n    mutation restoreBackup($name: String!, $id: ID!) {\n  restoreBackup(input: {name: $name, source: {backupId: $id}}) {\n    error {\n      ... on NameTakenUserError {\n        ...nameTakenUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n    }\n    task {\n      ...restoreBackupTaskMeta\n    }\n  }\n}\n    \n    fragment nameTakenUserErrorFull on NameTakenUserError {\n  ...userErrorFull\n  name\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment restoreBackupTaskMeta on RestoreBackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n  project {\n    ...projectFull\n  }\n}\n    \n\n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    \n\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n}\n    ";
+export declare const RestoreBackupFromFileDocument = "\n    mutation restoreBackupFromFile($name: String!, $file: Upload!) {\n  restoreBackup(input: {name: $name, source: {file: $file}}) {\n    error {\n      ... on NameTakenUserError {\n        ...nameTakenUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n    }\n    task {\n      ...restoreBackupTaskMeta\n    }\n  }\n}\n    \n    fragment nameTakenUserErrorFull on NameTakenUserError {\n  ...userErrorFull\n  name\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment restoreBackupTaskMeta on RestoreBackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n  project {\n    ...projectFull\n  }\n}\n    \n\n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    \n\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  vacuumState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n  vacuumInfo {\n    ...vacuumInfoFull\n  }\n}\n    \n\n    fragment vacuumInfoFull on VacuumInfo {\n  totalBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    ";
+export declare const RestoreBackupDocument = "\n    mutation restoreBackup($name: String!, $id: ID!) {\n  restoreBackup(input: {name: $name, source: {backupId: $id}}) {\n    error {\n      ... on NameTakenUserError {\n        ...nameTakenUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n    }\n    task {\n      ...restoreBackupTaskMeta\n    }\n  }\n}\n    \n    fragment nameTakenUserErrorFull on NameTakenUserError {\n  ...userErrorFull\n  name\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment restoreBackupTaskMeta on RestoreBackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n  project {\n    ...projectFull\n  }\n}\n    \n\n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    \n\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  vacuumState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n  vacuumInfo {\n    ...vacuumInfoFull\n  }\n}\n    \n\n    fragment vacuumInfoFull on VacuumInfo {\n  totalBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    ";
 export declare const CancelBackupTaskDocument = "\n    mutation cancelBackupTask($id: ID!) {\n  cancelBackupTask(id: $id) {\n    cancelledId\n    error {\n      ... on UnknownIdUserError {\n        ...unknownIdUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment unknownIdUserErrorFull on UnknownIdUserError {\n  ...userErrorFull\n  id\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
 export declare const CancelRestoreBackupTaskDocument = "\n    mutation cancelRestoreBackupTask($id: ID!) {\n  cancelRestoreBackupTask(id: $id) {\n    cancelledId\n    error {\n      ... on UnknownIdUserError {\n        ...unknownIdUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment unknownIdUserErrorFull on UnknownIdUserError {\n  ...userErrorFull\n  id\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
 export declare const CreatedBackupDocument = "\n    subscription createdBackup {\n  createdBackup {\n    backup {\n      ...backupMeta\n    }\n  }\n}\n    \n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    ";
@@ -48666,8 +49313,8 @@ export declare const UpdatedBackupDocument = "\n    subscription updatedBackup {
 export declare const DeletedBackupDocument = "\n    subscription deletedBackup {\n  deletedBackup {\n    deletedBackupId\n  }\n}\n    ";
 export declare const StartedBackupTaskDocument = "\n    subscription startedBackupTask {\n  startedBackupTask {\n    task {\n      ...backupTaskMeta\n    }\n  }\n}\n    \n    fragment backupTaskMeta on BackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n}\n    \n\n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    ";
 export declare const FinishedBackupTaskDocument = "\n    subscription finishedBackupTask {\n  finishedBackupTask {\n    ... on FinishedBackupTaskSuccess {\n      ...finishedBackupTaskSuccessFull\n    }\n    ... on FinishedBackupTaskCancelled {\n      ...finishedBackupTaskCancelledFull\n    }\n    ... on FinishedBackupTaskError {\n      ...finishedBackupTaskErrorFull\n    }\n  }\n}\n    \n    fragment finishedBackupTaskSuccessFull on FinishedBackupTaskSuccess {\n  __typename\n  task {\n    ...backupTaskMeta\n  }\n}\n    \n\n    fragment backupTaskMeta on BackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n}\n    \n\n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    \n\n    fragment finishedBackupTaskCancelledFull on FinishedBackupTaskCancelled {\n  __typename\n  taskId\n}\n    \n\n    fragment finishedBackupTaskErrorFull on FinishedBackupTaskError {\n  __typename\n  taskId\n  error {\n    ... on OtherUserError {\n      ...otherUserErrorFull\n    }\n    ... on InternalUserError {\n      ...internalUserErrorFull\n    }\n    ... on BackupUserError {\n      ...backupUserErrorFull\n    }\n  }\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment internalUserErrorFull on InternalUserError {\n  ...userErrorFull\n  message\n}\n    \n\n    fragment backupUserErrorFull on BackupUserError {\n  ...userErrorFull\n  reason\n}\n    ";
-export declare const StartedRestoreBackupTaskDocument = "\n    subscription startedRestoreBackupTask {\n  startedRestoreBackupTask {\n    task {\n      ...restoreBackupTaskMeta\n    }\n  }\n}\n    \n    fragment restoreBackupTaskMeta on RestoreBackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n  project {\n    ...projectFull\n  }\n}\n    \n\n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    \n\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n}\n    ";
-export declare const FinishedRetoreBackupTaskDocument = "\n    subscription finishedRetoreBackupTask {\n  finishedRestoreBackupTask {\n    ... on FinishedRestoreBackupTaskSuccess {\n      ...finishedRestoreBackupTaskSuccessFull\n    }\n    ... on FinishedRestoreBackupTaskCancelled {\n      ...finishedRestoreBackupTaskCancelledFull\n    }\n    ... on FinishedRestoreBackupTaskError {\n      ...finishedRestoreBackupTaskErrorFull\n    }\n  }\n}\n    \n    fragment finishedRestoreBackupTaskSuccessFull on FinishedRestoreBackupTaskSuccess {\n  __typename\n  task {\n    ...restoreBackupTaskMeta\n  }\n}\n    \n\n    fragment restoreBackupTaskMeta on RestoreBackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n  project {\n    ...projectFull\n  }\n}\n    \n\n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    \n\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n}\n    \n\n    fragment finishedRestoreBackupTaskCancelledFull on FinishedRestoreBackupTaskCancelled {\n  __typename\n  taskId\n}\n    \n\n    fragment finishedRestoreBackupTaskErrorFull on FinishedRestoreBackupTaskError {\n  __typename\n  taskId\n  error {\n    ... on OtherUserError {\n      ...otherUserErrorFull\n    }\n    ... on InternalUserError {\n      ...internalUserErrorFull\n    }\n    ... on BackupUserError {\n      ...backupUserErrorFull\n    }\n  }\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment internalUserErrorFull on InternalUserError {\n  ...userErrorFull\n  message\n}\n    \n\n    fragment backupUserErrorFull on BackupUserError {\n  ...userErrorFull\n  reason\n}\n    ";
+export declare const StartedRestoreBackupTaskDocument = "\n    subscription startedRestoreBackupTask {\n  startedRestoreBackupTask {\n    task {\n      ...restoreBackupTaskMeta\n    }\n  }\n}\n    \n    fragment restoreBackupTaskMeta on RestoreBackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n  project {\n    ...projectFull\n  }\n}\n    \n\n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    \n\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  vacuumState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n  vacuumInfo {\n    ...vacuumInfoFull\n  }\n}\n    \n\n    fragment vacuumInfoFull on VacuumInfo {\n  totalBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    ";
+export declare const FinishedRetoreBackupTaskDocument = "\n    subscription finishedRetoreBackupTask {\n  finishedRestoreBackupTask {\n    ... on FinishedRestoreBackupTaskSuccess {\n      ...finishedRestoreBackupTaskSuccessFull\n    }\n    ... on FinishedRestoreBackupTaskCancelled {\n      ...finishedRestoreBackupTaskCancelledFull\n    }\n    ... on FinishedRestoreBackupTaskError {\n      ...finishedRestoreBackupTaskErrorFull\n    }\n  }\n}\n    \n    fragment finishedRestoreBackupTaskSuccessFull on FinishedRestoreBackupTaskSuccess {\n  __typename\n  task {\n    ...restoreBackupTaskMeta\n  }\n}\n    \n\n    fragment restoreBackupTaskMeta on RestoreBackupTask {\n  __typename\n  id\n  backup {\n    ...backupMeta\n  }\n  project {\n    ...projectFull\n  }\n}\n    \n\n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    \n\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  vacuumState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n  vacuumInfo {\n    ...vacuumInfoFull\n  }\n}\n    \n\n    fragment vacuumInfoFull on VacuumInfo {\n  totalBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    \n\n    fragment finishedRestoreBackupTaskCancelledFull on FinishedRestoreBackupTaskCancelled {\n  __typename\n  taskId\n}\n    \n\n    fragment finishedRestoreBackupTaskErrorFull on FinishedRestoreBackupTaskError {\n  __typename\n  taskId\n  error {\n    ... on OtherUserError {\n      ...otherUserErrorFull\n    }\n    ... on InternalUserError {\n      ...internalUserErrorFull\n    }\n    ... on BackupUserError {\n      ...backupUserErrorFull\n    }\n  }\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment internalUserErrorFull on InternalUserError {\n  ...userErrorFull\n  message\n}\n    \n\n    fragment backupUserErrorFull on BackupUserError {\n  ...userErrorFull\n  reason\n}\n    ";
 export declare const BrowserDocument = "\n    query browser {\n  browser {\n    ...browserFull\n  }\n}\n    \n    fragment browserFull on Browser {\n  __typename\n  id\n  installedAt\n  latest\n  path\n  size\n  version\n}\n    ";
 export declare const DeleteBrowserDocument = "\n    mutation deleteBrowser {\n  deleteBrowser {\n    deletedId\n  }\n}\n    ";
 export declare const InstallBrowserDocument = "\n    mutation installBrowser {\n  installBrowser {\n    browser {\n      ...browserFull\n    }\n    error {\n      ... on UnsupportedPlatformUserError {\n        ...unsupportedPlatformUserErrorFull\n      }\n      ... on CloudUserError {\n        ...cloudUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment browserFull on Browser {\n  __typename\n  id\n  installedAt\n  latest\n  path\n  size\n  version\n}\n    \n\n    fragment unsupportedPlatformUserErrorFull on UnsupportedPlatformUserError {\n  ...userErrorFull\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment cloudUserErrorFull on CloudUserError {\n  ...userErrorFull\n  cloudReason: reason\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
@@ -48802,7 +49449,7 @@ export declare const DeletedTamperRuleCollectionDocument = "\n    subscription d
 export declare const OobSessionDocument = "\n    query oobSession {\n  oobSession {\n    ...oobSessionFull\n  }\n}\n    \n    fragment oobSessionFull on OOBSession {\n  hostname\n  createdAt\n}\n    ";
 export declare const OobInteractionsDocument = "\n    query oobInteractions($before: String, $last: Int!) {\n  oobInteractions(before: $before, last: $last) {\n    nodes {\n      ...oobInteractionFull\n    }\n    pageInfo {\n      ...pageInfoFull\n    }\n  }\n}\n    \n    fragment oobInteractionFull on OOBInteraction {\n  id\n  protocol\n  fullId\n  remoteAddress\n  metadata {\n    __typename\n    ... on OOBInteractionMetadataDns {\n      queryType\n    }\n    ... on OOBInteractionMetadataSmtp {\n      from\n    }\n  }\n  rawRequest\n  rawResponse\n  timestamp\n}\n    \n\n    fragment pageInfoFull on PageInfo {\n  __typename\n  hasPreviousPage\n  hasNextPage\n  startCursor\n  endCursor\n}\n    ";
 export declare const CreateOobSessionDocument = "\n    mutation createOobSession {\n  createOOBSession {\n    session {\n      ...oobSessionFull\n    }\n    error {\n      ... on OOBUserError {\n        ...oobUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n      ... on ReadOnlyUserError {\n        ...readOnlyUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment oobSessionFull on OOBSession {\n  hostname\n  createdAt\n}\n    \n\n    fragment oobUserErrorFull on OOBUserError {\n  ...userErrorFull\n  reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment readOnlyUserErrorFull on ReadOnlyUserError {\n  ...userErrorFull\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
-export declare const DeleteOobSessionDocument = "\n    mutation deleteOobSession {\n  deleteOOBSession {\n    deletedHostname\n    error {\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n      ... on ReadOnlyUserError {\n        ...readOnlyUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment readOnlyUserErrorFull on ReadOnlyUserError {\n  ...userErrorFull\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
+export declare const DeleteOobSessionDocument = "\n    mutation deleteOobSession {\n  deleteOOBSession {\n    deletedHostname\n    error {\n      ... on ReadOnlyUserError {\n        ...readOnlyUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment readOnlyUserErrorFull on ReadOnlyUserError {\n  ...userErrorFull\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
 export declare const ClearOobInteractionsDocument = "\n    mutation clearOobInteractions {\n  clearOOBInteractions {\n    deletedIds\n    error {\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n      ... on ReadOnlyUserError {\n        ...readOnlyUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment readOnlyUserErrorFull on ReadOnlyUserError {\n  ...userErrorFull\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
 export declare const CreatedOobSessionDocument = "\n    subscription createdOobSession {\n  createdOOBSession {\n    session {\n      ...oobSessionFull\n    }\n  }\n}\n    \n    fragment oobSessionFull on OOBSession {\n  hostname\n  createdAt\n}\n    ";
 export declare const DeletedOobSessionDocument = "\n    subscription deletedOobSession {\n  deletedOOBSession {\n    deletedHostname\n  }\n}\n    ";
@@ -48830,21 +49477,25 @@ export declare const DeletedPluginPackageDataDocument = "\n    subscription dele
 export declare const SearchPluginPackagesDocument = "\n    query searchPluginPackages($term: String!) {\n  searchPluginPackages(term: $term) {\n    manifestId\n  }\n}\n    ";
 export declare const PluginPackageDocumentsDocument = "\n    query pluginPackageDocuments($manifestId: ID!) {\n  pluginPackageDocuments(manifestId: $manifestId) {\n    changelog\n    readme\n  }\n}\n    ";
 export declare const PortableSettingsDocument = "\n    query portableSettings {\n  viewer {\n    __typename\n    ... on CloudUser {\n      id\n      portableSettings {\n        data\n      }\n    }\n    ... on GuestUser {\n      id\n      portableSettings {\n        data\n      }\n    }\n  }\n}\n    ";
-export declare const PreviewPortableSettingsDocument = "\n    query previewPortableSettings($data: JSON!, $subsets: [PortableSettingsSubset!]!) {\n  viewer {\n    __typename\n    ... on CloudUser {\n      id\n      previewPortableSettings(data: $data, subsets: $subsets) {\n        ...portableSettingsPreviewFull\n      }\n    }\n    ... on GuestUser {\n      id\n      previewPortableSettings(data: $data, subsets: $subsets) {\n        ...portableSettingsPreviewFull\n      }\n    }\n  }\n}\n    \n    fragment portableSettingsPreviewFull on PortableSettingsPreview {\n  __typename\n  new {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  collisions {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    before\n    after\n  }\n  deletes {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  issues {\n    __typename\n    ... on UnknownPortableSettings {\n      data\n    }\n    ... on DuplicatePortableSettings {\n      setting {\n        ...portableSettingRefFull\n      }\n      selected\n      rejected\n    }\n  }\n  revision {\n    __typename\n    storage\n    acknowledgement\n  }\n}\n    \n\n    fragment portableSettingRefFull on PortableSettingRef {\n  __typename\n  subset\n  identifier\n}\n    ";
+export declare const PreviewPortableSettingsDocument = "\n    query previewPortableSettings($data: JSON!, $subsets: [PortableSettingsSubset!]!) {\n  viewer {\n    __typename\n    ... on CloudUser {\n      id\n      previewPortableSettings(data: $data, subsets: $subsets) {\n        ...portableSettingsPreviewFull\n      }\n    }\n    ... on GuestUser {\n      id\n      previewPortableSettings(data: $data, subsets: $subsets) {\n        ...portableSettingsPreviewFull\n      }\n    }\n  }\n}\n    \n    fragment portableSettingsPreviewFull on PortableSettingsPreview {\n  __typename\n  new {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  collisions {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    before\n    after\n  }\n  deletes {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  issues {\n    __typename\n    ... on UnknownPortableSettings {\n      data\n    }\n    ... on DuplicatePortableSettings {\n      setting {\n        ...portableSettingRefFull\n      }\n      selected\n      rejected\n    }\n    ... on PortableSettingsSkippedSubset {\n      ...portableSettingsSkippedSubsetFull\n    }\n  }\n  subsets\n  revisions {\n    __typename\n    subset\n    storage\n    acknowledgement\n  }\n}\n    \n\n    fragment portableSettingRefFull on PortableSettingRef {\n  __typename\n  subset\n  identifier\n}\n    \n\n    fragment portableSettingsSkippedSubsetFull on PortableSettingsSkippedSubset {\n  __typename\n  subset\n  reason\n}\n    ";
 export declare const UpdatePortableSettingsDocument = "\n    mutation updatePortableSettings($input: UpdatePortableSettingsInput!) {\n  updatePortableSettings(input: $input) {\n    settings {\n      data\n    }\n  }\n}\n    ";
 export declare const ExportPortableSettingsDocument = "\n    mutation exportPortableSettings($input: ExportPortableSettingsInput!) {\n  exportPortableSettings(input: $input) {\n    ...dataExportOnDemandMeta\n  }\n}\n    \n    fragment dataExportOnDemandMeta on DataExportOnDemand {\n  downloadUri\n  id\n}\n    ";
 export declare const ApplyPortableSettingsImportDocument = "\n    mutation applyPortableSettingsImport($input: ApplyPortableSettingsImportInput!) {\n  applyPortableSettingsImport(input: $input) {\n    id\n    errors\n    summary {\n      __typename\n      ... on PortableSettingsSummary {\n        imported\n        overwritten\n        skipped\n      }\n    }\n  }\n}\n    ";
-export declare const CreatedProjectDocument = "\n    subscription createdProject {\n  createdProject {\n    project {\n      ...projectFull\n    }\n  }\n}\n    \n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n}\n    ";
-export declare const UpdatedProjectDocument = "\n    subscription updatedProject {\n  updatedProject {\n    project {\n      ...projectFull\n    }\n  }\n}\n    \n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n}\n    ";
+export declare const CreatedProjectDocument = "\n    subscription createdProject {\n  createdProject {\n    project {\n      ...projectFull\n    }\n  }\n}\n    \n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  vacuumState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n  vacuumInfo {\n    ...vacuumInfoFull\n  }\n}\n    \n\n    fragment vacuumInfoFull on VacuumInfo {\n  totalBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    ";
+export declare const UpdatedProjectDocument = "\n    subscription updatedProject {\n  updatedProject {\n    project {\n      ...projectFull\n    }\n  }\n}\n    \n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  vacuumState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n  vacuumInfo {\n    ...vacuumInfoFull\n  }\n}\n    \n\n    fragment vacuumInfoFull on VacuumInfo {\n  totalBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    ";
 export declare const DeletedProjectDocument = "\n    subscription deletedProject {\n  deletedProject {\n    deletedProjectId\n  }\n}\n    ";
 export declare const SelectedProjectDocument = "\n    subscription selectedProject {\n  selectedProject {\n    currentProject {\n      project {\n        id\n      }\n    }\n  }\n}\n    ";
-export declare const CreateProjectDocument = "\n    mutation createProject($input: CreateProjectInput!) {\n  createProject(input: $input) {\n    project {\n      ...projectFull\n    }\n    error {\n      ... on NameTakenUserError {\n        ...nameTakenUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n      ... on CloudUserError {\n        ...cloudUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n}\n    \n\n    fragment nameTakenUserErrorFull on NameTakenUserError {\n  ...userErrorFull\n  name\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment cloudUserErrorFull on CloudUserError {\n  ...userErrorFull\n  cloudReason: reason\n}\n    ";
-export declare const SelectProjectDocument = "\n    mutation selectProject($id: ID!) {\n  selectProject(id: $id) {\n    currentProject {\n      ...currentProjectFull\n    }\n    error {\n      ... on ProjectUserError {\n        ...projectUserErrorFull\n      }\n      ... on UnknownIdUserError {\n        ...unknownIdUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment currentProjectFull on CurrentProject {\n  project {\n    ...projectFull\n  }\n  config {\n    ...projectConfigFull\n  }\n}\n    \n\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n}\n    \n\n    fragment projectConfigFull on ProjectConfig {\n  stream {\n    ...projectConfigStreamFull\n  }\n}\n    \n\n    fragment projectConfigStreamFull on ProjectConfigStream {\n  stripExtension\n}\n    \n\n    fragment projectUserErrorFull on ProjectUserError {\n  ...userErrorFull\n  projectReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment unknownIdUserErrorFull on UnknownIdUserError {\n  ...userErrorFull\n  id\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
+export declare const CreateProjectDocument = "\n    mutation createProject($input: CreateProjectInput!) {\n  createProject(input: $input) {\n    project {\n      ...projectFull\n    }\n    error {\n      ... on NameTakenUserError {\n        ...nameTakenUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n      ... on CloudUserError {\n        ...cloudUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  vacuumState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n  vacuumInfo {\n    ...vacuumInfoFull\n  }\n}\n    \n\n    fragment vacuumInfoFull on VacuumInfo {\n  totalBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    \n\n    fragment nameTakenUserErrorFull on NameTakenUserError {\n  ...userErrorFull\n  name\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment cloudUserErrorFull on CloudUserError {\n  ...userErrorFull\n  cloudReason: reason\n}\n    ";
+export declare const SelectProjectDocument = "\n    mutation selectProject($id: ID!) {\n  selectProject(id: $id) {\n    currentProject {\n      ...currentProjectFull\n    }\n    error {\n      ... on ProjectUserError {\n        ...projectUserErrorFull\n      }\n      ... on UnknownIdUserError {\n        ...unknownIdUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment currentProjectFull on CurrentProject {\n  project {\n    ...projectFull\n  }\n  config {\n    ...projectConfigFull\n  }\n}\n    \n\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  vacuumState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n  vacuumInfo {\n    ...vacuumInfoFull\n  }\n}\n    \n\n    fragment vacuumInfoFull on VacuumInfo {\n  totalBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    \n\n    fragment projectConfigFull on ProjectConfig {\n  stream {\n    ...projectConfigStreamFull\n  }\n}\n    \n\n    fragment projectConfigStreamFull on ProjectConfigStream {\n  stripExtension\n}\n    \n\n    fragment projectUserErrorFull on ProjectUserError {\n  ...userErrorFull\n  projectReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment unknownIdUserErrorFull on UnknownIdUserError {\n  ...userErrorFull\n  id\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
 export declare const DeleteProjectDocument = "\n    mutation deleteProject($id: ID!) {\n  deleteProject(id: $id) {\n    deletedId\n    error {\n      ... on ProjectUserError {\n        ...projectUserErrorFull\n      }\n      ... on UnknownIdUserError {\n        ...unknownIdUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment projectUserErrorFull on ProjectUserError {\n  ...userErrorFull\n  projectReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment unknownIdUserErrorFull on UnknownIdUserError {\n  ...userErrorFull\n  id\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
-export declare const RenameProjectDocument = "\n    mutation renameProject($id: ID!, $name: String!) {\n  renameProject(id: $id, name: $name) {\n    project {\n      ...projectFull\n    }\n    error {\n      ... on NameTakenUserError {\n        ...nameTakenUserErrorFull\n      }\n      ... on UnknownIdUserError {\n        ...unknownIdUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n}\n    \n\n    fragment nameTakenUserErrorFull on NameTakenUserError {\n  ...userErrorFull\n  name\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment unknownIdUserErrorFull on UnknownIdUserError {\n  ...userErrorFull\n  id\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
-export declare const PersistProjectDocument = "\n    mutation persistProject($id: ID!) {\n  persistProject(id: $id) {\n    project {\n      ...projectFull\n    }\n    error {\n      ... on UnknownIdUserError {\n        ...unknownIdUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n}\n    \n\n    fragment unknownIdUserErrorFull on UnknownIdUserError {\n  ...userErrorFull\n  id\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
-export declare const CurrentProjectDocument = "\n    query currentProject {\n  currentProject {\n    ...currentProjectFull\n  }\n}\n    \n    fragment currentProjectFull on CurrentProject {\n  project {\n    ...projectFull\n  }\n  config {\n    ...projectConfigFull\n  }\n}\n    \n\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n}\n    \n\n    fragment projectConfigFull on ProjectConfig {\n  stream {\n    ...projectConfigStreamFull\n  }\n}\n    \n\n    fragment projectConfigStreamFull on ProjectConfigStream {\n  stripExtension\n}\n    ";
-export declare const ProjectsDocument = "\n    query projects {\n  projects {\n    ...projectFull\n  }\n}\n    \n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n}\n    ";
+export declare const RenameProjectDocument = "\n    mutation renameProject($id: ID!, $name: String!) {\n  renameProject(id: $id, name: $name) {\n    project {\n      ...projectFull\n    }\n    error {\n      ... on NameTakenUserError {\n        ...nameTakenUserErrorFull\n      }\n      ... on UnknownIdUserError {\n        ...unknownIdUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  vacuumState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n  vacuumInfo {\n    ...vacuumInfoFull\n  }\n}\n    \n\n    fragment vacuumInfoFull on VacuumInfo {\n  totalBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    \n\n    fragment nameTakenUserErrorFull on NameTakenUserError {\n  ...userErrorFull\n  name\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment unknownIdUserErrorFull on UnknownIdUserError {\n  ...userErrorFull\n  id\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
+export declare const PersistProjectDocument = "\n    mutation persistProject($id: ID!) {\n  persistProject(id: $id) {\n    project {\n      ...projectFull\n    }\n    error {\n      ... on UnknownIdUserError {\n        ...unknownIdUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  vacuumState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n  vacuumInfo {\n    ...vacuumInfoFull\n  }\n}\n    \n\n    fragment vacuumInfoFull on VacuumInfo {\n  totalBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    \n\n    fragment unknownIdUserErrorFull on UnknownIdUserError {\n  ...userErrorFull\n  id\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
+export declare const CurrentProjectDocument = "\n    query currentProject {\n  currentProject {\n    ...currentProjectFull\n  }\n}\n    \n    fragment currentProjectFull on CurrentProject {\n  project {\n    ...projectFull\n  }\n  config {\n    ...projectConfigFull\n  }\n}\n    \n\n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  vacuumState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n  vacuumInfo {\n    ...vacuumInfoFull\n  }\n}\n    \n\n    fragment vacuumInfoFull on VacuumInfo {\n  totalBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    \n\n    fragment projectConfigFull on ProjectConfig {\n  stream {\n    ...projectConfigStreamFull\n  }\n}\n    \n\n    fragment projectConfigStreamFull on ProjectConfigStream {\n  stripExtension\n}\n    ";
+export declare const ProjectsDocument = "\n    query projects {\n  projects {\n    ...projectFull\n  }\n}\n    \n    fragment projectFull on Project {\n  __typename\n  id\n  name\n  path\n  version\n  status\n  temporary\n  size\n  compressionState\n  vacuumState\n  createdAt\n  updatedAt\n  readOnly\n  backups {\n    id\n  }\n  vacuumInfo {\n    ...vacuumInfoFull\n  }\n}\n    \n\n    fragment vacuumInfoFull on VacuumInfo {\n  totalBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    ";
+export declare const UpdatedCompressTaskDocument = "\n    subscription updatedCompressTask {\n  updatedCompressTask {\n    task {\n      ...compressTaskMeta\n    }\n  }\n}\n    \n    fragment compressTaskMeta on CompressTask {\n  __typename\n  createdAt\n  id\n  percent\n  projectId\n  samplesDone\n  samplesTarget\n  stage\n}\n    ";
+export declare const StartProjectCompactTaskDocument = "\n    mutation startProjectCompactTask($id: ID!) {\n  startProjectCompactTask(projectId: $id) {\n    task {\n      ...compactTaskMeta\n    }\n    error {\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n      ... on TaskInProgressUserError {\n        ...taskInProgressUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment compactTaskMeta on CompactTask {\n  __typename\n  id\n  projectId\n  createdAt\n  info {\n    ...compactInfo\n  }\n}\n    \n\n    fragment compactInfo on CompactInfo {\n  reclaimedBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment taskInProgressUserErrorFull on TaskInProgressUserError {\n  ...userErrorFull\n  taskId\n}\n    ";
+export declare const StartProjectCompressTaskDocument = "\n    mutation startProjectCompressTask($id: ID!) {\n  startProjectCompressTask(projectId: $id) {\n    task {\n      ...compressTaskMeta\n    }\n    error {\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n      ... on TaskInProgressUserError {\n        ...taskInProgressUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment compressTaskMeta on CompressTask {\n  __typename\n  createdAt\n  id\n  percent\n  projectId\n  samplesDone\n  samplesTarget\n  stage\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment taskInProgressUserErrorFull on TaskInProgressUserError {\n  ...userErrorFull\n  taskId\n}\n    ";
+export declare const StartProjectVacuumTaskDocument = "\n    mutation startProjectVacuumTask {\n  startProjectVacuumTask {\n    task {\n      ...vacuumTaskMeta\n    }\n    error {\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n      ... on TaskInProgressUserError {\n        ...taskInProgressUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment vacuumTaskMeta on VacuumTask {\n  __typename\n  createdAt\n  id\n  projectId\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment taskInProgressUserErrorFull on TaskInProgressUserError {\n  ...userErrorFull\n  taskId\n}\n    ";
 export declare const SetProjectConfigStreamDocument = "\n    mutation setProjectConfigStream($input: ProjectConfigStreamInput!) {\n  setProjectConfigStream(input: $input) {\n    config {\n      ...projectConfigStreamFull\n    }\n  }\n}\n    \n    fragment projectConfigStreamFull on ProjectConfigStream {\n  stripExtension\n}\n    ";
 export declare const ReplayWebsocketMessagesAfterDocument = "\n    query replayWebsocketMessagesAfter($after: String, $first: Int!, $filter: StreamQLInput, $order: StreamWsMessageOrderInput!, $streamId: ID!) {\n  streamWsMessages(\n    after: $after\n    first: $first\n    filter: $filter\n    order: $order\n    streamId: $streamId\n  ) {\n    ...replayStreamWsMessagesPageFull\n  }\n}\n    \n    fragment replayStreamWsMessagesPageFull on StreamWsMessageConnection {\n  edges {\n    ...streamWsMessageEdgeFull\n  }\n  pageInfo {\n    ...pageInfoFull\n  }\n  snapshot\n}\n    \n\n    fragment streamWsMessageEdgeFull on StreamWsMessageEdge {\n  __typename\n  cursor\n  node {\n    id\n    stream {\n      id\n    }\n    edits {\n      ...streamWsMessageEditRef\n    }\n    head {\n      ...streamWsMessageEditFull\n    }\n    color\n  }\n}\n    \n\n    fragment streamWsMessageEditRef on StreamWsMessageEditRef {\n  id\n  alteration\n}\n    \n\n    fragment streamWsMessageEditFull on StreamWsMessageEdit {\n  ...streamWsMessageEditMeta\n  raw\n}\n    \n\n    fragment streamWsMessageEditMeta on StreamWsMessageEdit {\n  id\n  length\n  alteration\n  direction\n  format\n  createdAt\n}\n    \n\n    fragment pageInfoFull on PageInfo {\n  __typename\n  hasPreviousPage\n  hasNextPage\n  startCursor\n  endCursor\n}\n    ";
 export declare const ReplayWebsocketMessagesBeforeDocument = "\n    query replayWebsocketMessagesBefore($before: String, $last: Int!, $filter: StreamQLInput, $order: StreamWsMessageOrderInput!, $streamId: ID!) {\n  streamWsMessages(\n    before: $before\n    last: $last\n    filter: $filter\n    order: $order\n    streamId: $streamId\n  ) {\n    ...replayStreamWsMessagesPageFull\n  }\n}\n    \n    fragment replayStreamWsMessagesPageFull on StreamWsMessageConnection {\n  edges {\n    ...streamWsMessageEdgeFull\n  }\n  pageInfo {\n    ...pageInfoFull\n  }\n  snapshot\n}\n    \n\n    fragment streamWsMessageEdgeFull on StreamWsMessageEdge {\n  __typename\n  cursor\n  node {\n    id\n    stream {\n      id\n    }\n    edits {\n      ...streamWsMessageEditRef\n    }\n    head {\n      ...streamWsMessageEditFull\n    }\n    color\n  }\n}\n    \n\n    fragment streamWsMessageEditRef on StreamWsMessageEditRef {\n  id\n  alteration\n}\n    \n\n    fragment streamWsMessageEditFull on StreamWsMessageEdit {\n  ...streamWsMessageEditMeta\n  raw\n}\n    \n\n    fragment streamWsMessageEditMeta on StreamWsMessageEdit {\n  id\n  length\n  alteration\n  direction\n  format\n  createdAt\n}\n    \n\n    fragment pageInfoFull on PageInfo {\n  __typename\n  hasPreviousPage\n  hasNextPage\n  startCursor\n  endCursor\n}\n    ";
@@ -48914,6 +49565,11 @@ export declare const ScopesDocument = "\n    query scopes {\n  scopes {\n    ...
 export declare const CreatedScopeDocument = "\n    subscription createdScope {\n  createdScope {\n    scopeEdge {\n      node {\n        ...scopeFull\n      }\n    }\n    snapshot\n  }\n}\n    \n    fragment scopeFull on Scope {\n  __typename\n  id\n  name\n  allowlist\n  denylist\n  indexed\n}\n    ";
 export declare const UpdatedScopeDocument = "\n    subscription updatedScope {\n  updatedScope {\n    scopeEdge {\n      node {\n        ...scopeFull\n      }\n    }\n    snapshot\n  }\n}\n    \n    fragment scopeFull on Scope {\n  __typename\n  id\n  name\n  allowlist\n  denylist\n  indexed\n}\n    ";
 export declare const DeletedScopeDocument = "\n    subscription deletedScope {\n  deletedScope {\n    deletedScopeId\n  }\n}\n    ";
+export declare const SettingsSnapshotsDocument = "\n    query settingsSnapshots {\n  viewer {\n    __typename\n    ... on CloudUser {\n      id\n      settingsSnapshots {\n        ...settingsSnapshotFull\n      }\n    }\n  }\n}\n    \n    fragment settingsSnapshotFull on SettingsSnapshot {\n  __typename\n  name\n  createdAt\n}\n    ";
+export declare const PreviewSettingsSnapshotDocument = "\n    query previewSettingsSnapshot($name: String!, $subsets: [PortableSettingsSubset!]!) {\n  viewer {\n    __typename\n    ... on CloudUser {\n      id\n      previewSettingsSnapshot(name: $name, subsets: $subsets) {\n        ...settingsSnapshotPreviewFull\n      }\n    }\n  }\n}\n    \n    fragment settingsSnapshotPreviewFull on SettingsSnapshotPreview {\n  __typename\n  name\n  createdAt\n  preview {\n    ...portableSettingsPreviewFull\n  }\n}\n    \n\n    fragment portableSettingsPreviewFull on PortableSettingsPreview {\n  __typename\n  new {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  collisions {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    before\n    after\n  }\n  deletes {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  issues {\n    __typename\n    ... on UnknownPortableSettings {\n      data\n    }\n    ... on DuplicatePortableSettings {\n      setting {\n        ...portableSettingRefFull\n      }\n      selected\n      rejected\n    }\n    ... on PortableSettingsSkippedSubset {\n      ...portableSettingsSkippedSubsetFull\n    }\n  }\n  subsets\n  revisions {\n    __typename\n    subset\n    storage\n    acknowledgement\n  }\n}\n    \n\n    fragment portableSettingRefFull on PortableSettingRef {\n  __typename\n  subset\n  identifier\n}\n    \n\n    fragment portableSettingsSkippedSubsetFull on PortableSettingsSkippedSubset {\n  __typename\n  subset\n  reason\n}\n    ";
+export declare const UploadSettingsSnapshotDocument = "\n    mutation uploadSettingsSnapshot($input: UploadSettingsSnapshotInput!) {\n  uploadSettingsSnapshot(input: $input) {\n    created\n    snapshot {\n      ...settingsSnapshotFull\n    }\n    error {\n      ... on CloudUserError {\n        ...cloudUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment settingsSnapshotFull on SettingsSnapshot {\n  __typename\n  name\n  createdAt\n}\n    \n\n    fragment cloudUserErrorFull on CloudUserError {\n  ...userErrorFull\n  cloudReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
+export declare const DeleteSettingsSnapshotDocument = "\n    mutation deleteSettingsSnapshot($name: String!) {\n  deleteSettingsSnapshot(name: $name) {\n    deletedName\n    error {\n      ... on CloudUserError {\n        ...cloudUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment cloudUserErrorFull on CloudUserError {\n  ...userErrorFull\n  cloudReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
+export declare const ViewerSettingsSnapshotsChangedDocument = "\n    subscription viewerSettingsSnapshotsChanged {\n  viewerSettingsSnapshotsChanged {\n    userId\n  }\n}\n    ";
 export declare const SitemapRootEntriesDocument = "\n    query sitemapRootEntries($scopeId: ID) {\n  sitemapRootEntries(scopeId: $scopeId) {\n    edges {\n      ...sitemapEntryEdgeMeta\n    }\n  }\n}\n    \n    fragment sitemapEntryEdgeMeta on SitemapEntryEdge {\n  __typename\n  cursor\n  node {\n    ...sitemapEntryMeta\n  }\n}\n    \n\n    fragment sitemapEntryMeta on SitemapEntry {\n  __typename\n  id\n  label\n  kind\n  parentId\n  metadata {\n    ... on SitemapEntryMetadataDomain {\n      isTls\n      port\n    }\n  }\n  hasDescendants\n}\n    ";
 export declare const SitemapEntryChildrenDocument = "\n    query sitemapEntryChildren($id: ID!) {\n  sitemapDescendantEntries(parentId: $id, depth: DIRECT) {\n    edges {\n      cursor\n      node {\n        ...sitemapEntryMeta\n      }\n    }\n  }\n}\n    \n    fragment sitemapEntryMeta on SitemapEntry {\n  __typename\n  id\n  label\n  kind\n  parentId\n  metadata {\n    ... on SitemapEntryMetadataDomain {\n      isTls\n      port\n    }\n  }\n  hasDescendants\n}\n    ";
 export declare const SitemapEntryRequestsDocument = "\n    query sitemapEntryRequests($id: ID!, $after: String, $before: String, $first: Int, $last: Int) {\n  sitemapEntry(id: $id) {\n    ...sitemapEntryMeta\n    requests(after: $after, before: $before, first: $first, last: $last) {\n      edges {\n        cursor\n        node {\n          ...requestMeta\n        }\n      }\n    }\n  }\n}\n    \n    fragment sitemapEntryMeta on SitemapEntry {\n  __typename\n  id\n  label\n  kind\n  parentId\n  metadata {\n    ... on SitemapEntryMetadataDomain {\n      isTls\n      port\n    }\n  }\n  hasDescendants\n}\n    \n\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    \n\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    \n\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    ";
@@ -48941,10 +49597,10 @@ export declare const CreatedStreamWsMessageDocument = "\n    subscription create
 export declare const UpdatedStreamWsMessageDocument = "\n    subscription updatedStreamWsMessage($order: StreamWsMessageOrderInput!, $filter: StreamQLInput) {\n  updatedStreamWsMessage(filter: $filter) {\n    __typename\n    ... on UpdatedStreamWsMessage {\n      snapshot\n      messageEdge(order: $order) {\n        ...streamWsMessageEdgeMeta\n      }\n    }\n    ... on HiddenStreamWsMessage {\n      hiddenId\n    }\n  }\n}\n    \n    fragment streamWsMessageEdgeMeta on StreamWsMessageEdge {\n  __typename\n  cursor\n  node {\n    ...streamWsMessageMeta\n  }\n}\n    \n\n    fragment streamWsMessageMeta on StreamWsMessage {\n  id\n  stream {\n    id\n  }\n  edits {\n    ...streamWsMessageEditRef\n  }\n  head {\n    ...streamWsMessageEditMeta\n  }\n  color\n}\n    \n\n    fragment streamWsMessageEditRef on StreamWsMessageEditRef {\n  id\n  alteration\n}\n    \n\n    fragment streamWsMessageEditMeta on StreamWsMessageEdit {\n  id\n  length\n  alteration\n  direction\n  format\n  createdAt\n}\n    ";
 export declare const DeletedStreamWsMessagesDocument = "\n    subscription deletedStreamWsMessages {\n  deletedStreamWsMessages {\n    deletedIds\n  }\n}\n    ";
 export declare const UpdatedStreamDocument = "\n    subscription updatedStream {\n  updatedStream {\n    stream {\n      ...streamMeta\n    }\n    snapshot\n  }\n}\n    \n    fragment streamMeta on Stream {\n  __typename\n  id\n  createdAt\n  direction\n  host\n  isTls\n  path\n  port\n  protocol\n  source\n  color\n}\n    ";
-export declare const GetTasksDocument = "\n    query getTasks {\n  tasks {\n    ... on DataExportTask {\n      ...dataExportTaskMeta\n    }\n    ... on ReplayTask {\n      ...replayTaskMeta\n    }\n    ... on WorkflowTask {\n      ...workflowTaskMeta\n    }\n    ... on CompressTask {\n      ...taskMeta\n    }\n    ... on DeleteStreamWsMessageTask {\n      ...deleteStreamWsMessageTaskFull\n    }\n    ... on AIProviderOAuthTask {\n      ...aiProviderOAuthTaskFull\n    }\n  }\n}\n    \n    fragment dataExportTaskMeta on DataExportTask {\n  ...dataExportTaskMetaFields\n}\n    \n\n    fragment dataExportTaskMetaFields on DataExportTask {\n  __typename\n  id\n  createdAt\n  export {\n    __typename\n    ... on DataExportStored {\n      ...dataExportStoredMeta\n    }\n    ... on DataExportOnDemand {\n      ...dataExportOnDemandMeta\n    }\n  }\n}\n    \n\n    fragment dataExportStoredMeta on DataExportStored {\n  ...dataExportStoredMetaFields\n}\n    \n\n    fragment dataExportStoredMetaFields on DataExportStored {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  format\n  error\n  createdAt\n}\n    \n\n    fragment dataExportOnDemandMeta on DataExportOnDemand {\n  downloadUri\n  id\n}\n    \n\n    fragment replayTaskMeta on ReplayTask {\n  ...taskMeta\n  sessionKind\n  replayEntry {\n    ... on ReplayEntryHttp {\n      ...replayEntryHttpFull\n    }\n    ... on ReplayEntryWs {\n      ...replayEntryWebsocketFull\n    }\n    ... on ReplayEntryHttpPipeline {\n      ...replayEntryHttpPipelineFull\n    }\n  }\n}\n    \n\n    fragment taskMeta on Task {\n  __typename\n  id\n  createdAt\n}\n    \n\n    fragment replayEntryHttpFull on ReplayEntryHttp {\n  ...replayEntryHttpMeta\n  draft {\n    ...replayEntryHttpDraftFull\n  }\n  raw\n  settings {\n    placeholders {\n      ...replayPlaceholderFull\n    }\n  }\n  request {\n    ...requestFull\n  }\n}\n    \n\n    fragment replayEntryHttpMeta on ReplayEntryHttp {\n  __typename\n  id\n  error\n  session {\n    id\n  }\n  createdAt\n  connection {\n    ...connectionInfoFull\n  }\n  draft {\n    ...replayEntryHttpDraftMeta\n  }\n  request {\n    ...requestMeta\n  }\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment replayEntryHttpDraftMeta on ReplayEntryHttpDraft {\n  __typename\n  connection {\n    ...connectionInfoFull\n  }\n  raw\n}\n    \n\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    \n\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    \n\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    \n\n    fragment replayEntryHttpDraftFull on ReplayEntryHttpDraft {\n  ...replayEntryHttpDraftMeta\n  editorState\n  settings {\n    placeholders {\n      ...replayPlaceholderFull\n    }\n  }\n}\n    \n\n    fragment replayPlaceholderFull on ReplayPlaceholder {\n  __typename\n  inputRange {\n    ...rangeFull\n  }\n  outputRange {\n    ...rangeFull\n  }\n  preprocessors {\n    ...replayPreprocessorFull\n  }\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment replayPreprocessorFull on ReplayPreprocessor {\n  __typename\n  options {\n    ... on ReplayPrefixPreprocessor {\n      ...replayPrefixPreprocessorFull\n    }\n    ... on ReplaySuffixPreprocessor {\n      ...replaySuffixPreprocessorFull\n    }\n    ... on ReplayUrlEncodePreprocessor {\n      ...replayUrlEncodePreprocessorFull\n    }\n    ... on ReplayWorkflowPreprocessor {\n      ...replayWorkflowPreprocessorFull\n    }\n    ... on ReplayEnvironmentPreprocessor {\n      ...replayEnvironmentPreprocessorFull\n    }\n  }\n}\n    \n\n    fragment replayPrefixPreprocessorFull on ReplayPrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment replaySuffixPreprocessorFull on ReplaySuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment replayUrlEncodePreprocessorFull on ReplayUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment replayWorkflowPreprocessorFull on ReplayWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment replayEnvironmentPreprocessorFull on ReplayEnvironmentPreprocessor {\n  __typename\n  variableName\n}\n    \n\n    fragment requestFull on Request {\n  ...requestFullFields\n}\n    \n\n    fragment requestFullFields on Request {\n  ...requestMeta\n  raw\n  edits {\n    ...requestMeta\n  }\n}\n    \n\n    fragment replayEntryWebsocketFull on ReplayEntryWs {\n  ...replayEntryWebsocketMeta\n  messages {\n    ...streamWsMessageMeta\n  }\n  http {\n    ...replayEntryHttpFull\n  }\n}\n    \n\n    fragment replayEntryWebsocketMeta on ReplayEntryWs {\n  __typename\n  id\n  createdAt\n  error\n  http {\n    ...replayEntryHttpMeta\n  }\n  session {\n    id\n  }\n  stream {\n    id\n  }\n  draft {\n    direction\n    editorState\n    format\n    raw\n  }\n}\n    \n\n    fragment streamWsMessageMeta on StreamWsMessage {\n  id\n  stream {\n    id\n  }\n  edits {\n    ...streamWsMessageEditRef\n  }\n  head {\n    ...streamWsMessageEditMeta\n  }\n  color\n}\n    \n\n    fragment streamWsMessageEditRef on StreamWsMessageEditRef {\n  id\n  alteration\n}\n    \n\n    fragment streamWsMessageEditMeta on StreamWsMessageEdit {\n  id\n  length\n  alteration\n  direction\n  format\n  createdAt\n}\n    \n\n    fragment replayEntryHttpPipelineFull on ReplayEntryHttpPipeline {\n  ...replayEntryHttpPipelineMeta\n  activeHttpEntry {\n    ...replayEntryHttpFull\n  }\n  httpEntries {\n    ...replayEntryHttpFull\n  }\n}\n    \n\n    fragment replayEntryHttpPipelineMeta on ReplayEntryHttpPipeline {\n  __typename\n  id\n  error\n  session {\n    id\n  }\n  createdAt\n  draft {\n    ...replayEntryHttpPipelineDraftMeta\n  }\n  settings {\n    strategy {\n      ...pipelineStrategyFull\n    }\n  }\n  session {\n    id\n  }\n  activeHttpEntry {\n    ...replayEntryHttpMeta\n  }\n  httpEntries {\n    ...replayEntryHttpMeta\n  }\n}\n    \n\n    fragment replayEntryHttpPipelineDraftMeta on ReplayEntryHttpPipelineDraft {\n  __typename\n  settings {\n    strategy {\n      ...pipelineStrategyFull\n    }\n  }\n}\n    \n\n    fragment pipelineStrategyFull on PipelineStrategy {\n  __typename\n  ... on PipelineStrategySequential {\n    abortOnFailure\n  }\n  ... on PipelineStrategyLastByteSynchronization {\n    failureBehavior\n  }\n  ... on PipelineStrategySinglePacketAttack {\n    convertToHttp2\n    failureBehavior\n  }\n}\n    \n\n    fragment workflowTaskMeta on WorkflowTask {\n  ...taskMeta\n  workflow {\n    ...workflowMeta\n  }\n}\n    \n\n    fragment workflowMeta on Workflow {\n  __typename\n  id\n  kind\n  name\n  enabled\n  global\n  readOnly\n}\n    \n\n    fragment deleteStreamWsMessageTaskFull on DeleteStreamWsMessageTask {\n  __typename\n  createdAt\n  id\n}\n    \n\n    fragment aiProviderOAuthTaskFull on AIProviderOAuthTask {\n  __typename\n  id\n  createdAt\n  expiresAt\n  userCode\n  verificationUrl\n  verificationUrlComplete\n}\n    ";
+export declare const GetTasksDocument = "\n    query getTasks {\n  tasks {\n    ... on DataExportTask {\n      ...dataExportTaskMeta\n    }\n    ... on ReplayTask {\n      ...replayTaskMeta\n    }\n    ... on WorkflowTask {\n      ...workflowTaskMeta\n    }\n    ... on CompressTask {\n      ...compressTaskMeta\n    }\n    ... on CompactTask {\n      ...compactTaskMeta\n    }\n    ... on VacuumTask {\n      ...vacuumTaskMeta\n    }\n    ... on DeleteStreamWsMessageTask {\n      ...deleteStreamWsMessageTaskFull\n    }\n    ... on AIProviderOAuthTask {\n      ...aiProviderOAuthTaskFull\n    }\n  }\n}\n    \n    fragment dataExportTaskMeta on DataExportTask {\n  ...dataExportTaskMetaFields\n}\n    \n\n    fragment dataExportTaskMetaFields on DataExportTask {\n  __typename\n  id\n  createdAt\n  export {\n    __typename\n    ... on DataExportStored {\n      ...dataExportStoredMeta\n    }\n    ... on DataExportOnDemand {\n      ...dataExportOnDemandMeta\n    }\n  }\n}\n    \n\n    fragment dataExportStoredMeta on DataExportStored {\n  ...dataExportStoredMetaFields\n}\n    \n\n    fragment dataExportStoredMetaFields on DataExportStored {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  format\n  error\n  createdAt\n}\n    \n\n    fragment dataExportOnDemandMeta on DataExportOnDemand {\n  downloadUri\n  id\n}\n    \n\n    fragment replayTaskMeta on ReplayTask {\n  ...taskMeta\n  sessionKind\n  replayEntry {\n    ... on ReplayEntryHttp {\n      ...replayEntryHttpFull\n    }\n    ... on ReplayEntryWs {\n      ...replayEntryWebsocketFull\n    }\n    ... on ReplayEntryHttpPipeline {\n      ...replayEntryHttpPipelineFull\n    }\n  }\n}\n    \n\n    fragment taskMeta on Task {\n  __typename\n  id\n  createdAt\n}\n    \n\n    fragment replayEntryHttpFull on ReplayEntryHttp {\n  ...replayEntryHttpMeta\n  draft {\n    ...replayEntryHttpDraftFull\n  }\n  raw\n  settings {\n    placeholders {\n      ...replayPlaceholderFull\n    }\n  }\n  request {\n    ...requestFull\n  }\n}\n    \n\n    fragment replayEntryHttpMeta on ReplayEntryHttp {\n  __typename\n  id\n  error\n  session {\n    id\n  }\n  createdAt\n  connection {\n    ...connectionInfoFull\n  }\n  draft {\n    ...replayEntryHttpDraftMeta\n  }\n  request {\n    ...requestMeta\n  }\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment replayEntryHttpDraftMeta on ReplayEntryHttpDraft {\n  __typename\n  connection {\n    ...connectionInfoFull\n  }\n  raw\n}\n    \n\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    \n\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    \n\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    \n\n    fragment replayEntryHttpDraftFull on ReplayEntryHttpDraft {\n  ...replayEntryHttpDraftMeta\n  editorState\n  settings {\n    placeholders {\n      ...replayPlaceholderFull\n    }\n  }\n}\n    \n\n    fragment replayPlaceholderFull on ReplayPlaceholder {\n  __typename\n  inputRange {\n    ...rangeFull\n  }\n  outputRange {\n    ...rangeFull\n  }\n  preprocessors {\n    ...replayPreprocessorFull\n  }\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment replayPreprocessorFull on ReplayPreprocessor {\n  __typename\n  options {\n    ... on ReplayPrefixPreprocessor {\n      ...replayPrefixPreprocessorFull\n    }\n    ... on ReplaySuffixPreprocessor {\n      ...replaySuffixPreprocessorFull\n    }\n    ... on ReplayUrlEncodePreprocessor {\n      ...replayUrlEncodePreprocessorFull\n    }\n    ... on ReplayWorkflowPreprocessor {\n      ...replayWorkflowPreprocessorFull\n    }\n    ... on ReplayEnvironmentPreprocessor {\n      ...replayEnvironmentPreprocessorFull\n    }\n  }\n}\n    \n\n    fragment replayPrefixPreprocessorFull on ReplayPrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment replaySuffixPreprocessorFull on ReplaySuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment replayUrlEncodePreprocessorFull on ReplayUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment replayWorkflowPreprocessorFull on ReplayWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment replayEnvironmentPreprocessorFull on ReplayEnvironmentPreprocessor {\n  __typename\n  variableName\n}\n    \n\n    fragment requestFull on Request {\n  ...requestFullFields\n}\n    \n\n    fragment requestFullFields on Request {\n  ...requestMeta\n  raw\n  edits {\n    ...requestMeta\n  }\n}\n    \n\n    fragment replayEntryWebsocketFull on ReplayEntryWs {\n  ...replayEntryWebsocketMeta\n  messages {\n    ...streamWsMessageMeta\n  }\n  http {\n    ...replayEntryHttpFull\n  }\n}\n    \n\n    fragment replayEntryWebsocketMeta on ReplayEntryWs {\n  __typename\n  id\n  createdAt\n  error\n  http {\n    ...replayEntryHttpMeta\n  }\n  session {\n    id\n  }\n  stream {\n    id\n  }\n  draft {\n    direction\n    editorState\n    format\n    raw\n  }\n}\n    \n\n    fragment streamWsMessageMeta on StreamWsMessage {\n  id\n  stream {\n    id\n  }\n  edits {\n    ...streamWsMessageEditRef\n  }\n  head {\n    ...streamWsMessageEditMeta\n  }\n  color\n}\n    \n\n    fragment streamWsMessageEditRef on StreamWsMessageEditRef {\n  id\n  alteration\n}\n    \n\n    fragment streamWsMessageEditMeta on StreamWsMessageEdit {\n  id\n  length\n  alteration\n  direction\n  format\n  createdAt\n}\n    \n\n    fragment replayEntryHttpPipelineFull on ReplayEntryHttpPipeline {\n  ...replayEntryHttpPipelineMeta\n  activeHttpEntry {\n    ...replayEntryHttpFull\n  }\n  httpEntries {\n    ...replayEntryHttpFull\n  }\n}\n    \n\n    fragment replayEntryHttpPipelineMeta on ReplayEntryHttpPipeline {\n  __typename\n  id\n  error\n  session {\n    id\n  }\n  createdAt\n  draft {\n    ...replayEntryHttpPipelineDraftMeta\n  }\n  settings {\n    strategy {\n      ...pipelineStrategyFull\n    }\n  }\n  session {\n    id\n  }\n  activeHttpEntry {\n    ...replayEntryHttpMeta\n  }\n  httpEntries {\n    ...replayEntryHttpMeta\n  }\n}\n    \n\n    fragment replayEntryHttpPipelineDraftMeta on ReplayEntryHttpPipelineDraft {\n  __typename\n  settings {\n    strategy {\n      ...pipelineStrategyFull\n    }\n  }\n}\n    \n\n    fragment pipelineStrategyFull on PipelineStrategy {\n  __typename\n  ... on PipelineStrategySequential {\n    abortOnFailure\n  }\n  ... on PipelineStrategyLastByteSynchronization {\n    failureBehavior\n  }\n  ... on PipelineStrategySinglePacketAttack {\n    convertToHttp2\n    failureBehavior\n  }\n}\n    \n\n    fragment workflowTaskMeta on WorkflowTask {\n  ...taskMeta\n  workflow {\n    ...workflowMeta\n  }\n}\n    \n\n    fragment workflowMeta on Workflow {\n  __typename\n  id\n  kind\n  name\n  enabled\n  global\n  readOnly\n}\n    \n\n    fragment compressTaskMeta on CompressTask {\n  __typename\n  createdAt\n  id\n  percent\n  projectId\n  samplesDone\n  samplesTarget\n  stage\n}\n    \n\n    fragment compactTaskMeta on CompactTask {\n  __typename\n  id\n  projectId\n  createdAt\n  info {\n    ...compactInfo\n  }\n}\n    \n\n    fragment compactInfo on CompactInfo {\n  reclaimedBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    \n\n    fragment vacuumTaskMeta on VacuumTask {\n  __typename\n  createdAt\n  id\n  projectId\n}\n    \n\n    fragment deleteStreamWsMessageTaskFull on DeleteStreamWsMessageTask {\n  __typename\n  createdAt\n  id\n}\n    \n\n    fragment aiProviderOAuthTaskFull on AIProviderOAuthTask {\n  __typename\n  id\n  createdAt\n  expiresAt\n  userCode\n  verificationUrl\n  verificationUrlComplete\n}\n    ";
 export declare const CancelTaskDocument = "\n    mutation cancelTask($id: ID!) {\n  cancelTask(id: $id) {\n    cancelledId\n    error {\n      ... on UnknownIdUserError {\n        ...unknownIdUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment unknownIdUserErrorFull on UnknownIdUserError {\n  ...userErrorFull\n  id\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
-export declare const StartedTaskDocument = "\n    subscription startedTask {\n  startedTask {\n    task {\n      ... on DataExportTask {\n        ...dataExportTaskMeta\n      }\n      ... on WorkflowTask {\n        ...workflowTaskMeta\n      }\n      ... on ReplayTask {\n        ...replayTaskMeta\n      }\n      ... on CompressTask {\n        ...taskMeta\n      }\n      ... on DeleteStreamWsMessageTask {\n        ...deleteStreamWsMessageTaskFull\n      }\n      ... on AIProviderOAuthTask {\n        ...aiProviderOAuthTaskFull\n      }\n    }\n  }\n}\n    \n    fragment dataExportTaskMeta on DataExportTask {\n  ...dataExportTaskMetaFields\n}\n    \n\n    fragment dataExportTaskMetaFields on DataExportTask {\n  __typename\n  id\n  createdAt\n  export {\n    __typename\n    ... on DataExportStored {\n      ...dataExportStoredMeta\n    }\n    ... on DataExportOnDemand {\n      ...dataExportOnDemandMeta\n    }\n  }\n}\n    \n\n    fragment dataExportStoredMeta on DataExportStored {\n  ...dataExportStoredMetaFields\n}\n    \n\n    fragment dataExportStoredMetaFields on DataExportStored {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  format\n  error\n  createdAt\n}\n    \n\n    fragment dataExportOnDemandMeta on DataExportOnDemand {\n  downloadUri\n  id\n}\n    \n\n    fragment workflowTaskMeta on WorkflowTask {\n  ...taskMeta\n  workflow {\n    ...workflowMeta\n  }\n}\n    \n\n    fragment taskMeta on Task {\n  __typename\n  id\n  createdAt\n}\n    \n\n    fragment workflowMeta on Workflow {\n  __typename\n  id\n  kind\n  name\n  enabled\n  global\n  readOnly\n}\n    \n\n    fragment replayTaskMeta on ReplayTask {\n  ...taskMeta\n  sessionKind\n  replayEntry {\n    ... on ReplayEntryHttp {\n      ...replayEntryHttpFull\n    }\n    ... on ReplayEntryWs {\n      ...replayEntryWebsocketFull\n    }\n    ... on ReplayEntryHttpPipeline {\n      ...replayEntryHttpPipelineFull\n    }\n  }\n}\n    \n\n    fragment replayEntryHttpFull on ReplayEntryHttp {\n  ...replayEntryHttpMeta\n  draft {\n    ...replayEntryHttpDraftFull\n  }\n  raw\n  settings {\n    placeholders {\n      ...replayPlaceholderFull\n    }\n  }\n  request {\n    ...requestFull\n  }\n}\n    \n\n    fragment replayEntryHttpMeta on ReplayEntryHttp {\n  __typename\n  id\n  error\n  session {\n    id\n  }\n  createdAt\n  connection {\n    ...connectionInfoFull\n  }\n  draft {\n    ...replayEntryHttpDraftMeta\n  }\n  request {\n    ...requestMeta\n  }\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment replayEntryHttpDraftMeta on ReplayEntryHttpDraft {\n  __typename\n  connection {\n    ...connectionInfoFull\n  }\n  raw\n}\n    \n\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    \n\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    \n\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    \n\n    fragment replayEntryHttpDraftFull on ReplayEntryHttpDraft {\n  ...replayEntryHttpDraftMeta\n  editorState\n  settings {\n    placeholders {\n      ...replayPlaceholderFull\n    }\n  }\n}\n    \n\n    fragment replayPlaceholderFull on ReplayPlaceholder {\n  __typename\n  inputRange {\n    ...rangeFull\n  }\n  outputRange {\n    ...rangeFull\n  }\n  preprocessors {\n    ...replayPreprocessorFull\n  }\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment replayPreprocessorFull on ReplayPreprocessor {\n  __typename\n  options {\n    ... on ReplayPrefixPreprocessor {\n      ...replayPrefixPreprocessorFull\n    }\n    ... on ReplaySuffixPreprocessor {\n      ...replaySuffixPreprocessorFull\n    }\n    ... on ReplayUrlEncodePreprocessor {\n      ...replayUrlEncodePreprocessorFull\n    }\n    ... on ReplayWorkflowPreprocessor {\n      ...replayWorkflowPreprocessorFull\n    }\n    ... on ReplayEnvironmentPreprocessor {\n      ...replayEnvironmentPreprocessorFull\n    }\n  }\n}\n    \n\n    fragment replayPrefixPreprocessorFull on ReplayPrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment replaySuffixPreprocessorFull on ReplaySuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment replayUrlEncodePreprocessorFull on ReplayUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment replayWorkflowPreprocessorFull on ReplayWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment replayEnvironmentPreprocessorFull on ReplayEnvironmentPreprocessor {\n  __typename\n  variableName\n}\n    \n\n    fragment requestFull on Request {\n  ...requestFullFields\n}\n    \n\n    fragment requestFullFields on Request {\n  ...requestMeta\n  raw\n  edits {\n    ...requestMeta\n  }\n}\n    \n\n    fragment replayEntryWebsocketFull on ReplayEntryWs {\n  ...replayEntryWebsocketMeta\n  messages {\n    ...streamWsMessageMeta\n  }\n  http {\n    ...replayEntryHttpFull\n  }\n}\n    \n\n    fragment replayEntryWebsocketMeta on ReplayEntryWs {\n  __typename\n  id\n  createdAt\n  error\n  http {\n    ...replayEntryHttpMeta\n  }\n  session {\n    id\n  }\n  stream {\n    id\n  }\n  draft {\n    direction\n    editorState\n    format\n    raw\n  }\n}\n    \n\n    fragment streamWsMessageMeta on StreamWsMessage {\n  id\n  stream {\n    id\n  }\n  edits {\n    ...streamWsMessageEditRef\n  }\n  head {\n    ...streamWsMessageEditMeta\n  }\n  color\n}\n    \n\n    fragment streamWsMessageEditRef on StreamWsMessageEditRef {\n  id\n  alteration\n}\n    \n\n    fragment streamWsMessageEditMeta on StreamWsMessageEdit {\n  id\n  length\n  alteration\n  direction\n  format\n  createdAt\n}\n    \n\n    fragment replayEntryHttpPipelineFull on ReplayEntryHttpPipeline {\n  ...replayEntryHttpPipelineMeta\n  activeHttpEntry {\n    ...replayEntryHttpFull\n  }\n  httpEntries {\n    ...replayEntryHttpFull\n  }\n}\n    \n\n    fragment replayEntryHttpPipelineMeta on ReplayEntryHttpPipeline {\n  __typename\n  id\n  error\n  session {\n    id\n  }\n  createdAt\n  draft {\n    ...replayEntryHttpPipelineDraftMeta\n  }\n  settings {\n    strategy {\n      ...pipelineStrategyFull\n    }\n  }\n  session {\n    id\n  }\n  activeHttpEntry {\n    ...replayEntryHttpMeta\n  }\n  httpEntries {\n    ...replayEntryHttpMeta\n  }\n}\n    \n\n    fragment replayEntryHttpPipelineDraftMeta on ReplayEntryHttpPipelineDraft {\n  __typename\n  settings {\n    strategy {\n      ...pipelineStrategyFull\n    }\n  }\n}\n    \n\n    fragment pipelineStrategyFull on PipelineStrategy {\n  __typename\n  ... on PipelineStrategySequential {\n    abortOnFailure\n  }\n  ... on PipelineStrategyLastByteSynchronization {\n    failureBehavior\n  }\n  ... on PipelineStrategySinglePacketAttack {\n    convertToHttp2\n    failureBehavior\n  }\n}\n    \n\n    fragment deleteStreamWsMessageTaskFull on DeleteStreamWsMessageTask {\n  __typename\n  createdAt\n  id\n}\n    \n\n    fragment aiProviderOAuthTaskFull on AIProviderOAuthTask {\n  __typename\n  id\n  createdAt\n  expiresAt\n  userCode\n  verificationUrl\n  verificationUrlComplete\n}\n    ";
-export declare const FinishedTaskDocument = "\n    subscription finishedTask {\n  finishedTask {\n    status\n    task {\n      ... on DataExportTask {\n        ...dataExportTaskMeta\n      }\n      ... on WorkflowTask {\n        ...workflowTaskMeta\n      }\n      ... on ReplayTask {\n        ...replayTaskMeta\n      }\n      ... on CompressTask {\n        ...taskMeta\n      }\n      ... on DeleteStreamWsMessageTask {\n        ...deleteStreamWsMessageTaskFull\n      }\n      ... on AIProviderOAuthTask {\n        ...aiProviderOAuthTaskFull\n      }\n    }\n    error {\n      code\n      __typename\n      ... on WSUserError {\n        ...wsUserErrorFull\n      }\n      ... on AIUserError {\n        message\n        aiReason: reason\n      }\n    }\n  }\n}\n    \n    fragment dataExportTaskMeta on DataExportTask {\n  ...dataExportTaskMetaFields\n}\n    \n\n    fragment dataExportTaskMetaFields on DataExportTask {\n  __typename\n  id\n  createdAt\n  export {\n    __typename\n    ... on DataExportStored {\n      ...dataExportStoredMeta\n    }\n    ... on DataExportOnDemand {\n      ...dataExportOnDemandMeta\n    }\n  }\n}\n    \n\n    fragment dataExportStoredMeta on DataExportStored {\n  ...dataExportStoredMetaFields\n}\n    \n\n    fragment dataExportStoredMetaFields on DataExportStored {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  format\n  error\n  createdAt\n}\n    \n\n    fragment dataExportOnDemandMeta on DataExportOnDemand {\n  downloadUri\n  id\n}\n    \n\n    fragment workflowTaskMeta on WorkflowTask {\n  ...taskMeta\n  workflow {\n    ...workflowMeta\n  }\n}\n    \n\n    fragment taskMeta on Task {\n  __typename\n  id\n  createdAt\n}\n    \n\n    fragment workflowMeta on Workflow {\n  __typename\n  id\n  kind\n  name\n  enabled\n  global\n  readOnly\n}\n    \n\n    fragment replayTaskMeta on ReplayTask {\n  ...taskMeta\n  sessionKind\n  replayEntry {\n    ... on ReplayEntryHttp {\n      ...replayEntryHttpFull\n    }\n    ... on ReplayEntryWs {\n      ...replayEntryWebsocketFull\n    }\n    ... on ReplayEntryHttpPipeline {\n      ...replayEntryHttpPipelineFull\n    }\n  }\n}\n    \n\n    fragment replayEntryHttpFull on ReplayEntryHttp {\n  ...replayEntryHttpMeta\n  draft {\n    ...replayEntryHttpDraftFull\n  }\n  raw\n  settings {\n    placeholders {\n      ...replayPlaceholderFull\n    }\n  }\n  request {\n    ...requestFull\n  }\n}\n    \n\n    fragment replayEntryHttpMeta on ReplayEntryHttp {\n  __typename\n  id\n  error\n  session {\n    id\n  }\n  createdAt\n  connection {\n    ...connectionInfoFull\n  }\n  draft {\n    ...replayEntryHttpDraftMeta\n  }\n  request {\n    ...requestMeta\n  }\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment replayEntryHttpDraftMeta on ReplayEntryHttpDraft {\n  __typename\n  connection {\n    ...connectionInfoFull\n  }\n  raw\n}\n    \n\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    \n\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    \n\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    \n\n    fragment replayEntryHttpDraftFull on ReplayEntryHttpDraft {\n  ...replayEntryHttpDraftMeta\n  editorState\n  settings {\n    placeholders {\n      ...replayPlaceholderFull\n    }\n  }\n}\n    \n\n    fragment replayPlaceholderFull on ReplayPlaceholder {\n  __typename\n  inputRange {\n    ...rangeFull\n  }\n  outputRange {\n    ...rangeFull\n  }\n  preprocessors {\n    ...replayPreprocessorFull\n  }\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment replayPreprocessorFull on ReplayPreprocessor {\n  __typename\n  options {\n    ... on ReplayPrefixPreprocessor {\n      ...replayPrefixPreprocessorFull\n    }\n    ... on ReplaySuffixPreprocessor {\n      ...replaySuffixPreprocessorFull\n    }\n    ... on ReplayUrlEncodePreprocessor {\n      ...replayUrlEncodePreprocessorFull\n    }\n    ... on ReplayWorkflowPreprocessor {\n      ...replayWorkflowPreprocessorFull\n    }\n    ... on ReplayEnvironmentPreprocessor {\n      ...replayEnvironmentPreprocessorFull\n    }\n  }\n}\n    \n\n    fragment replayPrefixPreprocessorFull on ReplayPrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment replaySuffixPreprocessorFull on ReplaySuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment replayUrlEncodePreprocessorFull on ReplayUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment replayWorkflowPreprocessorFull on ReplayWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment replayEnvironmentPreprocessorFull on ReplayEnvironmentPreprocessor {\n  __typename\n  variableName\n}\n    \n\n    fragment requestFull on Request {\n  ...requestFullFields\n}\n    \n\n    fragment requestFullFields on Request {\n  ...requestMeta\n  raw\n  edits {\n    ...requestMeta\n  }\n}\n    \n\n    fragment replayEntryWebsocketFull on ReplayEntryWs {\n  ...replayEntryWebsocketMeta\n  messages {\n    ...streamWsMessageMeta\n  }\n  http {\n    ...replayEntryHttpFull\n  }\n}\n    \n\n    fragment replayEntryWebsocketMeta on ReplayEntryWs {\n  __typename\n  id\n  createdAt\n  error\n  http {\n    ...replayEntryHttpMeta\n  }\n  session {\n    id\n  }\n  stream {\n    id\n  }\n  draft {\n    direction\n    editorState\n    format\n    raw\n  }\n}\n    \n\n    fragment streamWsMessageMeta on StreamWsMessage {\n  id\n  stream {\n    id\n  }\n  edits {\n    ...streamWsMessageEditRef\n  }\n  head {\n    ...streamWsMessageEditMeta\n  }\n  color\n}\n    \n\n    fragment streamWsMessageEditRef on StreamWsMessageEditRef {\n  id\n  alteration\n}\n    \n\n    fragment streamWsMessageEditMeta on StreamWsMessageEdit {\n  id\n  length\n  alteration\n  direction\n  format\n  createdAt\n}\n    \n\n    fragment replayEntryHttpPipelineFull on ReplayEntryHttpPipeline {\n  ...replayEntryHttpPipelineMeta\n  activeHttpEntry {\n    ...replayEntryHttpFull\n  }\n  httpEntries {\n    ...replayEntryHttpFull\n  }\n}\n    \n\n    fragment replayEntryHttpPipelineMeta on ReplayEntryHttpPipeline {\n  __typename\n  id\n  error\n  session {\n    id\n  }\n  createdAt\n  draft {\n    ...replayEntryHttpPipelineDraftMeta\n  }\n  settings {\n    strategy {\n      ...pipelineStrategyFull\n    }\n  }\n  session {\n    id\n  }\n  activeHttpEntry {\n    ...replayEntryHttpMeta\n  }\n  httpEntries {\n    ...replayEntryHttpMeta\n  }\n}\n    \n\n    fragment replayEntryHttpPipelineDraftMeta on ReplayEntryHttpPipelineDraft {\n  __typename\n  settings {\n    strategy {\n      ...pipelineStrategyFull\n    }\n  }\n}\n    \n\n    fragment pipelineStrategyFull on PipelineStrategy {\n  __typename\n  ... on PipelineStrategySequential {\n    abortOnFailure\n  }\n  ... on PipelineStrategyLastByteSynchronization {\n    failureBehavior\n  }\n  ... on PipelineStrategySinglePacketAttack {\n    convertToHttp2\n    failureBehavior\n  }\n}\n    \n\n    fragment deleteStreamWsMessageTaskFull on DeleteStreamWsMessageTask {\n  __typename\n  createdAt\n  id\n}\n    \n\n    fragment aiProviderOAuthTaskFull on AIProviderOAuthTask {\n  __typename\n  id\n  createdAt\n  expiresAt\n  userCode\n  verificationUrl\n  verificationUrlComplete\n}\n    \n\n    fragment wsUserErrorFull on WSUserError {\n  ...userErrorFull\n  message\n  reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    ";
+export declare const StartedTaskDocument = "\n    subscription startedTask {\n  startedTask {\n    task {\n      ... on DataExportTask {\n        ...dataExportTaskMeta\n      }\n      ... on WorkflowTask {\n        ...workflowTaskMeta\n      }\n      ... on ReplayTask {\n        ...replayTaskMeta\n      }\n      ... on CompressTask {\n        ...compressTaskMeta\n      }\n      ... on CompactTask {\n        ...compactTaskMeta\n      }\n      ... on VacuumTask {\n        ...vacuumTaskMeta\n      }\n      ... on DeleteStreamWsMessageTask {\n        ...deleteStreamWsMessageTaskFull\n      }\n      ... on AIProviderOAuthTask {\n        ...aiProviderOAuthTaskFull\n      }\n    }\n  }\n}\n    \n    fragment dataExportTaskMeta on DataExportTask {\n  ...dataExportTaskMetaFields\n}\n    \n\n    fragment dataExportTaskMetaFields on DataExportTask {\n  __typename\n  id\n  createdAt\n  export {\n    __typename\n    ... on DataExportStored {\n      ...dataExportStoredMeta\n    }\n    ... on DataExportOnDemand {\n      ...dataExportOnDemandMeta\n    }\n  }\n}\n    \n\n    fragment dataExportStoredMeta on DataExportStored {\n  ...dataExportStoredMetaFields\n}\n    \n\n    fragment dataExportStoredMetaFields on DataExportStored {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  format\n  error\n  createdAt\n}\n    \n\n    fragment dataExportOnDemandMeta on DataExportOnDemand {\n  downloadUri\n  id\n}\n    \n\n    fragment workflowTaskMeta on WorkflowTask {\n  ...taskMeta\n  workflow {\n    ...workflowMeta\n  }\n}\n    \n\n    fragment taskMeta on Task {\n  __typename\n  id\n  createdAt\n}\n    \n\n    fragment workflowMeta on Workflow {\n  __typename\n  id\n  kind\n  name\n  enabled\n  global\n  readOnly\n}\n    \n\n    fragment replayTaskMeta on ReplayTask {\n  ...taskMeta\n  sessionKind\n  replayEntry {\n    ... on ReplayEntryHttp {\n      ...replayEntryHttpFull\n    }\n    ... on ReplayEntryWs {\n      ...replayEntryWebsocketFull\n    }\n    ... on ReplayEntryHttpPipeline {\n      ...replayEntryHttpPipelineFull\n    }\n  }\n}\n    \n\n    fragment replayEntryHttpFull on ReplayEntryHttp {\n  ...replayEntryHttpMeta\n  draft {\n    ...replayEntryHttpDraftFull\n  }\n  raw\n  settings {\n    placeholders {\n      ...replayPlaceholderFull\n    }\n  }\n  request {\n    ...requestFull\n  }\n}\n    \n\n    fragment replayEntryHttpMeta on ReplayEntryHttp {\n  __typename\n  id\n  error\n  session {\n    id\n  }\n  createdAt\n  connection {\n    ...connectionInfoFull\n  }\n  draft {\n    ...replayEntryHttpDraftMeta\n  }\n  request {\n    ...requestMeta\n  }\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment replayEntryHttpDraftMeta on ReplayEntryHttpDraft {\n  __typename\n  connection {\n    ...connectionInfoFull\n  }\n  raw\n}\n    \n\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    \n\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    \n\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    \n\n    fragment replayEntryHttpDraftFull on ReplayEntryHttpDraft {\n  ...replayEntryHttpDraftMeta\n  editorState\n  settings {\n    placeholders {\n      ...replayPlaceholderFull\n    }\n  }\n}\n    \n\n    fragment replayPlaceholderFull on ReplayPlaceholder {\n  __typename\n  inputRange {\n    ...rangeFull\n  }\n  outputRange {\n    ...rangeFull\n  }\n  preprocessors {\n    ...replayPreprocessorFull\n  }\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment replayPreprocessorFull on ReplayPreprocessor {\n  __typename\n  options {\n    ... on ReplayPrefixPreprocessor {\n      ...replayPrefixPreprocessorFull\n    }\n    ... on ReplaySuffixPreprocessor {\n      ...replaySuffixPreprocessorFull\n    }\n    ... on ReplayUrlEncodePreprocessor {\n      ...replayUrlEncodePreprocessorFull\n    }\n    ... on ReplayWorkflowPreprocessor {\n      ...replayWorkflowPreprocessorFull\n    }\n    ... on ReplayEnvironmentPreprocessor {\n      ...replayEnvironmentPreprocessorFull\n    }\n  }\n}\n    \n\n    fragment replayPrefixPreprocessorFull on ReplayPrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment replaySuffixPreprocessorFull on ReplaySuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment replayUrlEncodePreprocessorFull on ReplayUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment replayWorkflowPreprocessorFull on ReplayWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment replayEnvironmentPreprocessorFull on ReplayEnvironmentPreprocessor {\n  __typename\n  variableName\n}\n    \n\n    fragment requestFull on Request {\n  ...requestFullFields\n}\n    \n\n    fragment requestFullFields on Request {\n  ...requestMeta\n  raw\n  edits {\n    ...requestMeta\n  }\n}\n    \n\n    fragment replayEntryWebsocketFull on ReplayEntryWs {\n  ...replayEntryWebsocketMeta\n  messages {\n    ...streamWsMessageMeta\n  }\n  http {\n    ...replayEntryHttpFull\n  }\n}\n    \n\n    fragment replayEntryWebsocketMeta on ReplayEntryWs {\n  __typename\n  id\n  createdAt\n  error\n  http {\n    ...replayEntryHttpMeta\n  }\n  session {\n    id\n  }\n  stream {\n    id\n  }\n  draft {\n    direction\n    editorState\n    format\n    raw\n  }\n}\n    \n\n    fragment streamWsMessageMeta on StreamWsMessage {\n  id\n  stream {\n    id\n  }\n  edits {\n    ...streamWsMessageEditRef\n  }\n  head {\n    ...streamWsMessageEditMeta\n  }\n  color\n}\n    \n\n    fragment streamWsMessageEditRef on StreamWsMessageEditRef {\n  id\n  alteration\n}\n    \n\n    fragment streamWsMessageEditMeta on StreamWsMessageEdit {\n  id\n  length\n  alteration\n  direction\n  format\n  createdAt\n}\n    \n\n    fragment replayEntryHttpPipelineFull on ReplayEntryHttpPipeline {\n  ...replayEntryHttpPipelineMeta\n  activeHttpEntry {\n    ...replayEntryHttpFull\n  }\n  httpEntries {\n    ...replayEntryHttpFull\n  }\n}\n    \n\n    fragment replayEntryHttpPipelineMeta on ReplayEntryHttpPipeline {\n  __typename\n  id\n  error\n  session {\n    id\n  }\n  createdAt\n  draft {\n    ...replayEntryHttpPipelineDraftMeta\n  }\n  settings {\n    strategy {\n      ...pipelineStrategyFull\n    }\n  }\n  session {\n    id\n  }\n  activeHttpEntry {\n    ...replayEntryHttpMeta\n  }\n  httpEntries {\n    ...replayEntryHttpMeta\n  }\n}\n    \n\n    fragment replayEntryHttpPipelineDraftMeta on ReplayEntryHttpPipelineDraft {\n  __typename\n  settings {\n    strategy {\n      ...pipelineStrategyFull\n    }\n  }\n}\n    \n\n    fragment pipelineStrategyFull on PipelineStrategy {\n  __typename\n  ... on PipelineStrategySequential {\n    abortOnFailure\n  }\n  ... on PipelineStrategyLastByteSynchronization {\n    failureBehavior\n  }\n  ... on PipelineStrategySinglePacketAttack {\n    convertToHttp2\n    failureBehavior\n  }\n}\n    \n\n    fragment compressTaskMeta on CompressTask {\n  __typename\n  createdAt\n  id\n  percent\n  projectId\n  samplesDone\n  samplesTarget\n  stage\n}\n    \n\n    fragment compactTaskMeta on CompactTask {\n  __typename\n  id\n  projectId\n  createdAt\n  info {\n    ...compactInfo\n  }\n}\n    \n\n    fragment compactInfo on CompactInfo {\n  reclaimedBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    \n\n    fragment vacuumTaskMeta on VacuumTask {\n  __typename\n  createdAt\n  id\n  projectId\n}\n    \n\n    fragment deleteStreamWsMessageTaskFull on DeleteStreamWsMessageTask {\n  __typename\n  createdAt\n  id\n}\n    \n\n    fragment aiProviderOAuthTaskFull on AIProviderOAuthTask {\n  __typename\n  id\n  createdAt\n  expiresAt\n  userCode\n  verificationUrl\n  verificationUrlComplete\n}\n    ";
+export declare const FinishedTaskDocument = "\n    subscription finishedTask {\n  finishedTask {\n    status\n    task {\n      ... on DataExportTask {\n        ...dataExportTaskMeta\n      }\n      ... on WorkflowTask {\n        ...workflowTaskMeta\n      }\n      ... on ReplayTask {\n        ...replayTaskMeta\n      }\n      ... on CompressTask {\n        ...compressTaskMeta\n      }\n      ... on CompactTask {\n        ...compactTaskMeta\n      }\n      ... on VacuumTask {\n        ...vacuumTaskMeta\n      }\n      ... on DeleteStreamWsMessageTask {\n        ...deleteStreamWsMessageTaskFull\n      }\n      ... on AIProviderOAuthTask {\n        ...aiProviderOAuthTaskFull\n      }\n    }\n    error {\n      code\n      __typename\n      ... on WSUserError {\n        ...wsUserErrorFull\n      }\n      ... on AIUserError {\n        message\n        aiReason: reason\n      }\n      ... on ProjectUserError {\n        ...projectUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment dataExportTaskMeta on DataExportTask {\n  ...dataExportTaskMetaFields\n}\n    \n\n    fragment dataExportTaskMetaFields on DataExportTask {\n  __typename\n  id\n  createdAt\n  export {\n    __typename\n    ... on DataExportStored {\n      ...dataExportStoredMeta\n    }\n    ... on DataExportOnDemand {\n      ...dataExportOnDemandMeta\n    }\n  }\n}\n    \n\n    fragment dataExportStoredMeta on DataExportStored {\n  ...dataExportStoredMetaFields\n}\n    \n\n    fragment dataExportStoredMetaFields on DataExportStored {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  format\n  error\n  createdAt\n}\n    \n\n    fragment dataExportOnDemandMeta on DataExportOnDemand {\n  downloadUri\n  id\n}\n    \n\n    fragment workflowTaskMeta on WorkflowTask {\n  ...taskMeta\n  workflow {\n    ...workflowMeta\n  }\n}\n    \n\n    fragment taskMeta on Task {\n  __typename\n  id\n  createdAt\n}\n    \n\n    fragment workflowMeta on Workflow {\n  __typename\n  id\n  kind\n  name\n  enabled\n  global\n  readOnly\n}\n    \n\n    fragment replayTaskMeta on ReplayTask {\n  ...taskMeta\n  sessionKind\n  replayEntry {\n    ... on ReplayEntryHttp {\n      ...replayEntryHttpFull\n    }\n    ... on ReplayEntryWs {\n      ...replayEntryWebsocketFull\n    }\n    ... on ReplayEntryHttpPipeline {\n      ...replayEntryHttpPipelineFull\n    }\n  }\n}\n    \n\n    fragment replayEntryHttpFull on ReplayEntryHttp {\n  ...replayEntryHttpMeta\n  draft {\n    ...replayEntryHttpDraftFull\n  }\n  raw\n  settings {\n    placeholders {\n      ...replayPlaceholderFull\n    }\n  }\n  request {\n    ...requestFull\n  }\n}\n    \n\n    fragment replayEntryHttpMeta on ReplayEntryHttp {\n  __typename\n  id\n  error\n  session {\n    id\n  }\n  createdAt\n  connection {\n    ...connectionInfoFull\n  }\n  draft {\n    ...replayEntryHttpDraftMeta\n  }\n  request {\n    ...requestMeta\n  }\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment replayEntryHttpDraftMeta on ReplayEntryHttpDraft {\n  __typename\n  connection {\n    ...connectionInfoFull\n  }\n  raw\n}\n    \n\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    \n\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    \n\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    \n\n    fragment replayEntryHttpDraftFull on ReplayEntryHttpDraft {\n  ...replayEntryHttpDraftMeta\n  editorState\n  settings {\n    placeholders {\n      ...replayPlaceholderFull\n    }\n  }\n}\n    \n\n    fragment replayPlaceholderFull on ReplayPlaceholder {\n  __typename\n  inputRange {\n    ...rangeFull\n  }\n  outputRange {\n    ...rangeFull\n  }\n  preprocessors {\n    ...replayPreprocessorFull\n  }\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment replayPreprocessorFull on ReplayPreprocessor {\n  __typename\n  options {\n    ... on ReplayPrefixPreprocessor {\n      ...replayPrefixPreprocessorFull\n    }\n    ... on ReplaySuffixPreprocessor {\n      ...replaySuffixPreprocessorFull\n    }\n    ... on ReplayUrlEncodePreprocessor {\n      ...replayUrlEncodePreprocessorFull\n    }\n    ... on ReplayWorkflowPreprocessor {\n      ...replayWorkflowPreprocessorFull\n    }\n    ... on ReplayEnvironmentPreprocessor {\n      ...replayEnvironmentPreprocessorFull\n    }\n  }\n}\n    \n\n    fragment replayPrefixPreprocessorFull on ReplayPrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment replaySuffixPreprocessorFull on ReplaySuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment replayUrlEncodePreprocessorFull on ReplayUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment replayWorkflowPreprocessorFull on ReplayWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment replayEnvironmentPreprocessorFull on ReplayEnvironmentPreprocessor {\n  __typename\n  variableName\n}\n    \n\n    fragment requestFull on Request {\n  ...requestFullFields\n}\n    \n\n    fragment requestFullFields on Request {\n  ...requestMeta\n  raw\n  edits {\n    ...requestMeta\n  }\n}\n    \n\n    fragment replayEntryWebsocketFull on ReplayEntryWs {\n  ...replayEntryWebsocketMeta\n  messages {\n    ...streamWsMessageMeta\n  }\n  http {\n    ...replayEntryHttpFull\n  }\n}\n    \n\n    fragment replayEntryWebsocketMeta on ReplayEntryWs {\n  __typename\n  id\n  createdAt\n  error\n  http {\n    ...replayEntryHttpMeta\n  }\n  session {\n    id\n  }\n  stream {\n    id\n  }\n  draft {\n    direction\n    editorState\n    format\n    raw\n  }\n}\n    \n\n    fragment streamWsMessageMeta on StreamWsMessage {\n  id\n  stream {\n    id\n  }\n  edits {\n    ...streamWsMessageEditRef\n  }\n  head {\n    ...streamWsMessageEditMeta\n  }\n  color\n}\n    \n\n    fragment streamWsMessageEditRef on StreamWsMessageEditRef {\n  id\n  alteration\n}\n    \n\n    fragment streamWsMessageEditMeta on StreamWsMessageEdit {\n  id\n  length\n  alteration\n  direction\n  format\n  createdAt\n}\n    \n\n    fragment replayEntryHttpPipelineFull on ReplayEntryHttpPipeline {\n  ...replayEntryHttpPipelineMeta\n  activeHttpEntry {\n    ...replayEntryHttpFull\n  }\n  httpEntries {\n    ...replayEntryHttpFull\n  }\n}\n    \n\n    fragment replayEntryHttpPipelineMeta on ReplayEntryHttpPipeline {\n  __typename\n  id\n  error\n  session {\n    id\n  }\n  createdAt\n  draft {\n    ...replayEntryHttpPipelineDraftMeta\n  }\n  settings {\n    strategy {\n      ...pipelineStrategyFull\n    }\n  }\n  session {\n    id\n  }\n  activeHttpEntry {\n    ...replayEntryHttpMeta\n  }\n  httpEntries {\n    ...replayEntryHttpMeta\n  }\n}\n    \n\n    fragment replayEntryHttpPipelineDraftMeta on ReplayEntryHttpPipelineDraft {\n  __typename\n  settings {\n    strategy {\n      ...pipelineStrategyFull\n    }\n  }\n}\n    \n\n    fragment pipelineStrategyFull on PipelineStrategy {\n  __typename\n  ... on PipelineStrategySequential {\n    abortOnFailure\n  }\n  ... on PipelineStrategyLastByteSynchronization {\n    failureBehavior\n  }\n  ... on PipelineStrategySinglePacketAttack {\n    convertToHttp2\n    failureBehavior\n  }\n}\n    \n\n    fragment compressTaskMeta on CompressTask {\n  __typename\n  createdAt\n  id\n  percent\n  projectId\n  samplesDone\n  samplesTarget\n  stage\n}\n    \n\n    fragment compactTaskMeta on CompactTask {\n  __typename\n  id\n  projectId\n  createdAt\n  info {\n    ...compactInfo\n  }\n}\n    \n\n    fragment compactInfo on CompactInfo {\n  reclaimedBytes\n  freeBytesToVacuum\n  usedBytes\n}\n    \n\n    fragment vacuumTaskMeta on VacuumTask {\n  __typename\n  createdAt\n  id\n  projectId\n}\n    \n\n    fragment deleteStreamWsMessageTaskFull on DeleteStreamWsMessageTask {\n  __typename\n  createdAt\n  id\n}\n    \n\n    fragment aiProviderOAuthTaskFull on AIProviderOAuthTask {\n  __typename\n  id\n  createdAt\n  expiresAt\n  userCode\n  verificationUrl\n  verificationUrlComplete\n}\n    \n\n    fragment wsUserErrorFull on WSUserError {\n  ...userErrorFull\n  message\n  reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment projectUserErrorFull on ProjectUserError {\n  ...userErrorFull\n  projectReason: reason\n}\n    ";
 export declare const UpstreamsDocument = "\n    query upstreams {\n  upstreamProxiesHttp {\n    ...upstreamProxyHttpFull\n  }\n  upstreamProxiesSocks {\n    ...upstreamProxySocksFull\n  }\n  upstreamPlugins {\n    ...upstreamPluginFull\n  }\n}\n    \n    fragment upstreamProxyHttpFull on UpstreamProxyHttp {\n  __typename\n  id\n  allowlist\n  denylist\n  auth {\n    ... on UpstreamProxyAuthBasic {\n      ...upstreamProxyAuthBasicFull\n    }\n  }\n  enabled\n  rank\n  connection {\n    ...connectionInfoFull\n  }\n}\n    \n\n    fragment upstreamProxyAuthBasicFull on UpstreamProxyAuthBasic {\n  __typename\n  username\n  password\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment upstreamProxySocksFull on UpstreamProxySocks {\n  __typename\n  id\n  allowlist\n  denylist\n  auth {\n    ... on UpstreamProxyAuthBasic {\n      ...upstreamProxyAuthBasicFull\n    }\n  }\n  connection {\n    ...connectionInfoFull\n  }\n  enabled\n  includeDns\n  rank\n}\n    \n\n    fragment upstreamPluginFull on UpstreamPlugin {\n  __typename\n  id\n  allowlist\n  denylist\n  enabled\n  rank\n  plugin {\n    ...pluginMeta\n  }\n}\n    \n\n    fragment pluginMeta on Plugin {\n  __typename\n  id\n  name\n  enabled\n  manifestId\n  package {\n    id\n  }\n}\n    ";
 export declare const CreateUpstreamProxyHttpDocument = "\n    mutation createUpstreamProxyHttp($input: CreateUpstreamProxyHttpInput!) {\n  createUpstreamProxyHttp(input: $input) {\n    proxy {\n      ...upstreamProxyHttpFull\n    }\n  }\n}\n    \n    fragment upstreamProxyHttpFull on UpstreamProxyHttp {\n  __typename\n  id\n  allowlist\n  denylist\n  auth {\n    ... on UpstreamProxyAuthBasic {\n      ...upstreamProxyAuthBasicFull\n    }\n  }\n  enabled\n  rank\n  connection {\n    ...connectionInfoFull\n  }\n}\n    \n\n    fragment upstreamProxyAuthBasicFull on UpstreamProxyAuthBasic {\n  __typename\n  username\n  password\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    ";
 export declare const UpdateUpstreamProxyHttpDocument = "\n    mutation updateUpstreamProxyHttp($id: ID!, $input: UpdateUpstreamProxyHttpInput!) {\n  updateUpstreamProxyHttp(id: $id, input: $input) {\n    proxy {\n      ...upstreamProxyHttpFull\n    }\n  }\n}\n    \n    fragment upstreamProxyHttpFull on UpstreamProxyHttp {\n  __typename\n  id\n  allowlist\n  denylist\n  auth {\n    ... on UpstreamProxyAuthBasic {\n      ...upstreamProxyAuthBasicFull\n    }\n  }\n  enabled\n  rank\n  connection {\n    ...connectionInfoFull\n  }\n}\n    \n\n    fragment upstreamProxyAuthBasicFull on UpstreamProxyAuthBasic {\n  __typename\n  username\n  password\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    ";
@@ -49253,6 +49909,10 @@ export declare function getSdk<C>(requester: Requester<C>): {
     persistProject(variables: PersistProjectMutationVariables, options?: C): Promise<PersistProjectMutation>;
     currentProject(variables?: CurrentProjectQueryVariables, options?: C): Promise<CurrentProjectQuery>;
     projects(variables?: ProjectsQueryVariables, options?: C): Promise<ProjectsQuery>;
+    updatedCompressTask(variables?: UpdatedCompressTaskSubscriptionVariables, options?: C): AsyncIterable<UpdatedCompressTaskSubscription>;
+    startProjectCompactTask(variables: StartProjectCompactTaskMutationVariables, options?: C): Promise<StartProjectCompactTaskMutation>;
+    startProjectCompressTask(variables: StartProjectCompressTaskMutationVariables, options?: C): Promise<StartProjectCompressTaskMutation>;
+    startProjectVacuumTask(variables?: StartProjectVacuumTaskMutationVariables, options?: C): Promise<StartProjectVacuumTaskMutation>;
     setProjectConfigStream(variables: SetProjectConfigStreamMutationVariables, options?: C): Promise<SetProjectConfigStreamMutation>;
     replayWebsocketMessagesAfter(variables: ReplayWebsocketMessagesAfterQueryVariables, options?: C): Promise<ReplayWebsocketMessagesAfterQuery>;
     replayWebsocketMessagesBefore(variables: ReplayWebsocketMessagesBeforeQueryVariables, options?: C): Promise<ReplayWebsocketMessagesBeforeQuery>;
@@ -49322,6 +49982,11 @@ export declare function getSdk<C>(requester: Requester<C>): {
     createdScope(variables?: CreatedScopeSubscriptionVariables, options?: C): AsyncIterable<CreatedScopeSubscription>;
     updatedScope(variables?: UpdatedScopeSubscriptionVariables, options?: C): AsyncIterable<UpdatedScopeSubscription>;
     deletedScope(variables?: DeletedScopeSubscriptionVariables, options?: C): AsyncIterable<DeletedScopeSubscription>;
+    settingsSnapshots(variables?: SettingsSnapshotsQueryVariables, options?: C): Promise<SettingsSnapshotsQuery>;
+    previewSettingsSnapshot(variables: PreviewSettingsSnapshotQueryVariables, options?: C): Promise<PreviewSettingsSnapshotQuery>;
+    uploadSettingsSnapshot(variables: UploadSettingsSnapshotMutationVariables, options?: C): Promise<UploadSettingsSnapshotMutation>;
+    deleteSettingsSnapshot(variables: DeleteSettingsSnapshotMutationVariables, options?: C): Promise<DeleteSettingsSnapshotMutation>;
+    viewerSettingsSnapshotsChanged(variables?: ViewerSettingsSnapshotsChangedSubscriptionVariables, options?: C): AsyncIterable<ViewerSettingsSnapshotsChangedSubscription>;
     sitemapRootEntries(variables?: SitemapRootEntriesQueryVariables, options?: C): Promise<SitemapRootEntriesQuery>;
     sitemapEntryChildren(variables: SitemapEntryChildrenQueryVariables, options?: C): Promise<SitemapEntryChildrenQuery>;
     sitemapEntryRequests(variables: SitemapEntryRequestsQueryVariables, options?: C): Promise<SitemapEntryRequestsQuery>;
