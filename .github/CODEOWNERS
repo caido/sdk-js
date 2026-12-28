@@ -1,1 +1,5 @@
-* @sytten @f8thl3ss
+/.github/ @caido/mgmt
+/CODEOWNERS @caido/mgmt
+/docs/CODEOWNERS @caido/mgmt
+/renovate.json* @caido/mgmt
+/.renovaterc* @caido/mgmt
