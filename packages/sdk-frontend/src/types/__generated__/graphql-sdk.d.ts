@@ -386,12 +386,12 @@ export type AnthropicProviderConfigurationInput = {
 export type ApplyPortableSettingsImportInput = {
     /** Required (and only used) when `mode` is `ACCEPT_KEYS`. */
     acceptedKeys?: InputMaybe<Array<PortableSettingRefInput>>;
-    /** Revision returned by `previewPortableSettings`; both hashes must match. */
-    expectedRevision: PortableSettingsRevisionInput;
+    /** Both hashes must match for each subset being imported. Unselected revisions are ignored. */
+    expectedRevisions: Array<PortableSettingsRevisionInput>;
     file: Scalars["Upload"]["input"];
     mode: PortableSettingsImportMode;
-    /** Subsets to import; omitted or empty means all of them. */
-    subsets?: Array<PortableSettingsSubset>;
+    /** Select at least one subset. */
+    subsets: Array<PortableSettingsSubset>;
 };
 export declare const AssistantErrorReason: {
     readonly ContextExceeded: "CONTEXT_EXCEEDED";
@@ -471,6 +471,7 @@ export declare const AuthenticationScope: {
     readonly Assistant: "ASSISTANT";
     readonly Offline: "OFFLINE";
     readonly ProfileRead: "PROFILE_READ";
+    readonly SettingsSync: "SETTINGS_SYNC";
 };
 export type AuthenticationScope = (typeof AuthenticationScope)[keyof typeof AuthenticationScope];
 export type AuthenticationState = {
@@ -544,6 +545,7 @@ export type AutomateEntryRequest = {
     automateEntryId: Scalars["ID"]["output"];
     error?: Maybe<Scalars["String"]["output"]>;
     extracts: Array<AutomateEntryExtract>;
+    label?: Maybe<Scalars["String"]["output"]>;
     payloads: Array<AutomateEntryRequestPayload>;
     request: Request;
     sequenceId: Scalars["ID"]["output"];
@@ -725,6 +727,18 @@ export type AutomateRetryOnFailureSettingInput = {
     backoff: Scalars["Int"]["input"];
     maximumRetries: Scalars["Int"]["input"];
 };
+export type AutomateScript = {
+    source: Scalars["String"]["output"];
+};
+export type AutomateScriptInput = {
+    source: Scalars["String"]["input"];
+};
+export type AutomateScriptLoggedPayload = {
+    createdAt: Scalars["Timestamp"]["output"];
+    level: LogLevel;
+    message: Scalars["String"]["output"];
+    taskId: Scalars["ID"]["output"];
+};
 export type AutomateSession = {
     connection: ConnectionInfo;
     createdAt: Scalars["Timestamp"]["output"];
@@ -759,6 +773,7 @@ export type AutomateSettings = {
     placeholders: Array<AutomatePlaceholder>;
     redirect: AutomateRedirectSetting;
     retryOnFailure: AutomateRetryOnFailureSetting;
+    script?: Maybe<AutomateScript>;
     strategy: AutomatePayloadStrategy;
     updateContentLength: Scalars["Boolean"]["output"];
 };
@@ -770,6 +785,7 @@ export type AutomateSettingsInput = {
     placeholders: Array<AutomatePlaceholderInput>;
     redirect: AutomateRedirectSettingInput;
     retryOnFailure: AutomateRetryOnFailureSettingInput;
+    script?: InputMaybe<AutomateScriptInput>;
     strategy: AutomatePayloadStrategy;
     updateContentLength: Scalars["Boolean"]["input"];
 };
@@ -810,6 +826,7 @@ export type AutomateTaskEdge = {
 export declare const AutomateTaskErrorReason: {
     readonly Internal: "INTERNAL";
     readonly InvalidHostedFile: "INVALID_HOSTED_FILE";
+    readonly Script: "SCRIPT";
 };
 export type AutomateTaskErrorReason = (typeof AutomateTaskErrorReason)[keyof typeof AutomateTaskErrorReason];
 export type AutomateTaskUserError = UserError & {
@@ -971,12 +988,18 @@ export type CloudUser = {
     plugins: Array<PluginFrontend>;
     portableSettings: PortableSettings;
     previewPortableSettings: PortableSettingsPreview;
+    previewSettingsSnapshot?: Maybe<SettingsSnapshotPreview>;
     profile: UserProfile;
     settings?: Maybe<UserSettings>;
+    settingsSnapshots: Array<SettingsSnapshot>;
 };
 export type CloudUserPreviewPortableSettingsArgs = {
     data: Scalars["JSON"]["input"];
-    subsets?: Array<PortableSettingsSubset>;
+    subsets: Array<PortableSettingsSubset>;
+};
+export type CloudUserPreviewSettingsSnapshotArgs = {
+    name: Scalars["String"]["input"];
+    subsets: Array<PortableSettingsSubset>;
 };
 export type CloudUserError = UserError & {
     code: Scalars["String"]["output"];
@@ -1599,7 +1622,7 @@ export type DeleteInterceptEntryPayload = {
     deletedId?: Maybe<Scalars["ID"]["output"]>;
     userError?: Maybe<DeleteInterceptEntryError>;
 };
-export type DeleteOobSessionError = OtherUserError | PermissionDeniedUserError | ReadOnlyUserError;
+export type DeleteOobSessionError = OtherUserError | ReadOnlyUserError;
 export type DeleteOobSessionPayload = {
     deletedHostname?: Maybe<Scalars["String"]["output"]>;
     error?: Maybe<DeleteOobSessionError>;
@@ -1622,6 +1645,12 @@ export type DeleteReplaySessionsPayload = {
 };
 export type DeleteScopePayload = {
     deletedId: Scalars["ID"]["output"];
+};
+export type DeleteSettingsSnapshotError = CloudUserError | OtherUserError;
+export type DeleteSettingsSnapshotPayload = {
+    /** Null when the snapshot was not found. */
+    deletedName?: Maybe<Scalars["String"]["output"]>;
+    error?: Maybe<DeleteSettingsSnapshotError>;
 };
 export type DeleteSitemapEntriesError = OtherUserError | UnknownIdUserError;
 export type DeleteSitemapEntriesPayload = {
@@ -1840,8 +1869,8 @@ export type ExportPluginPackageDataPayload = {
     export?: Maybe<DataExportOnDemand>;
 };
 export type ExportPortableSettingsInput = {
-    /** Subsets to export; omitted or empty means all of them. */
-    subsets?: Array<PortableSettingsSubset>;
+    /** Select at least one subset. */
+    subsets: Array<PortableSettingsSubset>;
 };
 export type ExportSitemapEntriesError = OtherUserError | PermissionDeniedUserError;
 export type ExportSitemapEntriesFilter = {
@@ -2026,7 +2055,7 @@ export type GuestUser = {
 };
 export type GuestUserPreviewPortableSettingsArgs = {
     data: Scalars["JSON"]["input"];
-    subsets?: Array<PortableSettingsSubset>;
+    subsets: Array<PortableSettingsSubset>;
 };
 export type Httpql = {
     code: Scalars["String"]["output"];
@@ -2395,6 +2424,7 @@ export type MutationRoot = {
     deleteReplaySessionCollection: DeleteReplaySessionCollectionPayload;
     deleteReplaySessions: DeleteReplaySessionsPayload;
     deleteScope: DeleteScopePayload;
+    deleteSettingsSnapshot: DeleteSettingsSnapshotPayload;
     deleteSitemapEntries: DeleteSitemapEntriesPayload;
     deleteTamperRule: DeleteTamperRulePayload;
     deleteTamperRuleCollection: DeleteTamperRuleCollectionPayload;
@@ -2524,6 +2554,7 @@ export type MutationRoot = {
     updateViewerSettings: UpdateViewerSettingsPayload;
     updateWorkflow: UpdateWorkflowPayload;
     uploadHostedFile: UploadHostedFilePayload;
+    uploadSettingsSnapshot: UploadSettingsSnapshotPayload;
 };
 export type MutationRootApplyPortableSettingsImportArgs = {
     input: ApplyPortableSettingsImportInput;
@@ -2682,6 +2713,9 @@ export type MutationRootDeleteReplaySessionsArgs = {
 };
 export type MutationRootDeleteScopeArgs = {
     id: Scalars["ID"]["input"];
+};
+export type MutationRootDeleteSettingsSnapshotArgs = {
+    name: Scalars["String"]["input"];
 };
 export type MutationRootDeleteSitemapEntriesArgs = {
     ids: Array<Scalars["ID"]["input"]>;
@@ -3107,6 +3141,9 @@ export type MutationRootUpdateWorkflowArgs = {
 export type MutationRootUploadHostedFileArgs = {
     input: UploadHostedFileInput;
 };
+export type MutationRootUploadSettingsSnapshotArgs = {
+    input: UploadSettingsSnapshotInput;
+};
 export type NameTakenUserError = UserError & {
     code: Scalars["String"]["output"];
     name: Scalars["String"]["output"];
@@ -3404,13 +3441,15 @@ export declare const PortableSettingsImportMode: {
     readonly SkipCollisions: "SKIP_COLLISIONS";
 };
 export type PortableSettingsImportMode = (typeof PortableSettingsImportMode)[keyof typeof PortableSettingsImportMode];
-export type PortableSettingsIssue = DuplicatePortableSettings | UnknownPortableSettings;
+export type PortableSettingsIssue = DuplicatePortableSettings | PortableSettingsSkippedSubset | UnknownPortableSettings;
 export type PortableSettingsPreview = {
     collisions: Array<PortableSettingsPreviewCollision>;
     deletes: Array<PortableSettingsPreviewEntry>;
     issues: Array<PortableSettingsIssue>;
     new: Array<PortableSettingsPreviewEntry>;
-    revision: PortableSettingsRevision;
+    /** One revision per selected subset successfully decoded from the payload. */
+    revisions: Array<PortableSettingsRevision>;
+    subsets: Array<PortableSettingsSubset>;
 };
 export type PortableSettingsPreviewCollision = {
     after: Scalars["JSON"]["output"];
@@ -3424,10 +3463,22 @@ export type PortableSettingsPreviewEntry = {
 export type PortableSettingsRevision = {
     acknowledgement: Scalars["String"]["output"];
     storage: Scalars["String"]["output"];
+    subset: PortableSettingsSubset;
 };
 export type PortableSettingsRevisionInput = {
     acknowledgement: Scalars["String"]["input"];
     storage: Scalars["String"]["input"];
+    subset: PortableSettingsSubset;
+};
+export declare const PortableSettingsSkipReason: {
+    readonly Malformed: "MALFORMED";
+    readonly UnknownSubset: "UNKNOWN_SUBSET";
+    readonly UnsupportedVersion: "UNSUPPORTED_VERSION";
+};
+export type PortableSettingsSkipReason = (typeof PortableSettingsSkipReason)[keyof typeof PortableSettingsSkipReason];
+export type PortableSettingsSkippedSubset = {
+    reason: PortableSettingsSkipReason;
+    subset: Scalars["String"]["output"];
 };
 export declare const PortableSettingsSubset: {
     readonly Shortcuts: "SHORTCUTS";
@@ -4426,12 +4477,12 @@ export type Runtime = {
     version: Scalars["String"]["output"];
     workspace?: Maybe<Workspace>;
 };
+export type RuntimeRecentLogsArgs = {
+    lines: Scalars["Int"]["input"];
+};
 export type RuntimeListener = {
     port: Scalars["Port"]["output"];
     usage: ListenerUsage;
-};
-export type RuntimeRecentLogsArgs = {
-    lines: Scalars["Int"]["input"];
 };
 export type Scope = {
     allowlist: Array<Scalars["String"]["output"]>;
@@ -4550,6 +4601,18 @@ export declare const SettingsNetworkStack: {
 export type SettingsNetworkStack = (typeof SettingsNetworkStack)[keyof typeof SettingsNetworkStack];
 export type SettingsOnboardingInput = {
     analytic: Scalars["Boolean"]["input"];
+};
+export type SettingsSnapshot = {
+    createdAt: Scalars["DateTime"]["output"];
+    name: Scalars["String"]["output"];
+};
+export type SettingsSnapshotPreview = {
+    createdAt: Scalars["DateTime"]["output"];
+    name: Scalars["String"]["output"];
+    preview: PortableSettingsPreview;
+};
+export type SettingsSnapshotsChangedPayload = {
+    userId: Scalars["ID"]["output"];
 };
 export declare const SitemapDescendantsDepth: {
     readonly All: "ALL";
@@ -4856,6 +4919,7 @@ export type SubscriptionRoot = {
     createdAuthenticationToken: CreatedAuthenticationTokenPayload;
     createdAutomateEntry: CreatedAutomateEntryPayload;
     createdAutomateEntryRequest: CreatedAutomateEntryRequestPayload;
+    createdAutomateScriptLog: AutomateScriptLoggedPayload;
     createdAutomateSession: CreatedAutomateSessionPayload;
     createdAutomateTask: CreatedAutomateTaskPayload;
     createdBackup: CreatedBackupPayload;
@@ -4984,12 +5048,16 @@ export type SubscriptionRoot = {
     updatedWorkflow: UpdatedWorkflowPayload;
     uploadedHostedFile: UploadedHostedFilePayload;
     viewerPortableSettingsChanged: PortableSettingsChangedPayload;
+    viewerSettingsSnapshotsChanged: SettingsSnapshotsChangedPayload;
 };
 export type SubscriptionRootCreatedAuthenticationTokenArgs = {
     requestId: Scalars["ID"]["input"];
 };
 export type SubscriptionRootCreatedAutomateEntryRequestArgs = {
     filter?: InputMaybe<HttpqlInput>;
+};
+export type SubscriptionRootCreatedAutomateScriptLogArgs = {
+    taskId?: InputMaybe<Scalars["ID"]["input"]>;
 };
 export type SubscriptionRootCreatedInterceptEntryArgs = {
     filter?: InputMaybe<HttpqlInput>;
@@ -5905,10 +5973,10 @@ export type UpdateFindingPayload = {
 };
 export type UpdatePortableSettingsInput = {
     data: Scalars["JSON"]["input"];
-    /** Revision `previewPortableSettings` returned; both hashes must match. */
-    expectedRevision: PortableSettingsRevisionInput;
-    /** Subsets to write; omitted or empty means all of them. */
-    subsets?: Array<PortableSettingsSubset>;
+    /** Both hashes must match for each subset being written. Unselected revisions are ignored. */
+    expectedRevisions: Array<PortableSettingsRevisionInput>;
+    /** Select at least one subset. */
+    subsets: Array<PortableSettingsSubset>;
 };
 export type UpdatePortableSettingsPayload = {
     settings: PortableSettings;
@@ -6256,6 +6324,19 @@ export type UploadHostedFileInput = {
 };
 export type UploadHostedFilePayload = {
     hostedFile?: Maybe<HostedFile>;
+};
+export type UploadSettingsSnapshotError = CloudUserError | OtherUserError;
+export type UploadSettingsSnapshotInput = {
+    /** Trimmed; 1 to 240 characters. */
+    name: Scalars["String"]["input"];
+    /** At least one. The selected subsets are captured from current local rows. */
+    subsets: Array<PortableSettingsSubset>;
+};
+export type UploadSettingsSnapshotPayload = {
+    /** False when an existing snapshot with this name was replaced. */
+    created: Scalars["Boolean"]["output"];
+    error?: Maybe<UploadSettingsSnapshotError>;
+    snapshot?: Maybe<SettingsSnapshot>;
 };
 export type UploadedBrowserPayload = {
     browser: Browser;
@@ -7611,6 +7692,10 @@ export type AutomateEntryFullFragment = {
             regex: string;
             workflowId?: string | undefined | null;
         }>;
+        script?: {
+            __typename: "AutomateScript";
+            source: string;
+        } | undefined | null;
     };
     session: {
         id: string;
@@ -7631,6 +7716,7 @@ export type AutomateEntryRequestMetaFragment = {
     sequenceId: string;
     automateEntryId: string;
     error?: string | undefined | null;
+    label?: string | undefined | null;
     request: {
         __typename: "Request";
         id: string;
@@ -7686,6 +7772,7 @@ export type AutomateEntryRequestEdgeMetaFragment = {
         sequenceId: string;
         automateEntryId: string;
         error?: string | undefined | null;
+        label?: string | undefined | null;
         request: {
             __typename: "Request";
             id: string;
@@ -7739,6 +7826,11 @@ export type AutomateSessionMetaFragment = {
     id: string;
     name: string;
     createdAt: Date;
+    settings: {
+        script?: {
+            __typename: "AutomateScript";
+        } | undefined | null;
+    };
     entries: Array<{
         __typename: "AutomateEntry";
         id: string;
@@ -7755,6 +7847,11 @@ export type AutomateSessionEdgeMetaFragment = {
         id: string;
         name: string;
         createdAt: Date;
+        settings: {
+            script?: {
+                __typename: "AutomateScript";
+            } | undefined | null;
+        };
         entries: Array<{
             __typename: "AutomateEntry";
             id: string;
@@ -7784,6 +7881,10 @@ export type AutomateSessionFullFragment = {
         closeConnection: boolean;
         updateContentLength: boolean;
         strategy: AutomatePayloadStrategy;
+        script?: {
+            __typename: "AutomateScript";
+            source: string;
+        } | undefined | null;
         concurrency: {
             __typename: "AutomateConcurrencySetting";
             delay: number;
@@ -7930,6 +8031,14 @@ export type AutomateSettingsFullFragment = {
         regex: string;
         workflowId?: string | undefined | null;
     }>;
+    script?: {
+        __typename: "AutomateScript";
+        source: string;
+    } | undefined | null;
+};
+export type AutomateScriptFullFragment = {
+    __typename: "AutomateScript";
+    source: string;
 };
 export type AutomateExtractorsFullFragment = {
     __typename: "AutomateExtractorRegex";
@@ -8159,6 +8268,10 @@ export type AutomateEntryQuery = {
                 regex: string;
                 workflowId?: string | undefined | null;
             }>;
+            script?: {
+                __typename: "AutomateScript";
+                source: string;
+            } | undefined | null;
         };
         session: {
             id: string;
@@ -8190,6 +8303,7 @@ export type AutomateEntryRequestsQuery = {
                     sequenceId: string;
                     automateEntryId: string;
                     error?: string | undefined | null;
+                    label?: string | undefined | null;
                     request: {
                         __typename: "Request";
                         id: string;
@@ -8309,6 +8423,10 @@ export type AutomateEntryRequestsQuery = {
                 regex: string;
                 workflowId?: string | undefined | null;
             }>;
+            script?: {
+                __typename: "AutomateScript";
+                source: string;
+            } | undefined | null;
         };
         session: {
             id: string;
@@ -8338,6 +8456,7 @@ export type AutomateEntryRequestsByOffsetQuery = {
                     sequenceId: string;
                     automateEntryId: string;
                     error?: string | undefined | null;
+                    label?: string | undefined | null;
                     request: {
                         __typename: "Request";
                         id: string;
@@ -8457,6 +8576,10 @@ export type AutomateEntryRequestsByOffsetQuery = {
                 regex: string;
                 workflowId?: string | undefined | null;
             }>;
+            script?: {
+                __typename: "AutomateScript";
+                source: string;
+            } | undefined | null;
         };
         session: {
             id: string;
@@ -8550,6 +8673,10 @@ export type AutomateEntryRequestsCountQuery = {
                 regex: string;
                 workflowId?: string | undefined | null;
             }>;
+            script?: {
+                __typename: "AutomateScript";
+                source: string;
+            } | undefined | null;
         };
         session: {
             id: string;
@@ -8567,6 +8694,11 @@ export type AutomateSessionsStateQuery = {
                 id: string;
                 name: string;
                 createdAt: Date;
+                settings: {
+                    script?: {
+                        __typename: "AutomateScript";
+                    } | undefined | null;
+                };
                 entries: Array<{
                     __typename: "AutomateEntry";
                     id: string;
@@ -8626,6 +8758,10 @@ export type AutomateSessionQuery = {
             closeConnection: boolean;
             updateContentLength: boolean;
             strategy: AutomatePayloadStrategy;
+            script?: {
+                __typename: "AutomateScript";
+                source: string;
+            } | undefined | null;
             concurrency: {
                 __typename: "AutomateConcurrencySetting";
                 delay: number;
@@ -8808,6 +8944,10 @@ export type RenameAutomateEntryMutation = {
                     regex: string;
                     workflowId?: string | undefined | null;
                 }>;
+                script?: {
+                    __typename: "AutomateScript";
+                    source: string;
+                } | undefined | null;
             };
             session: {
                 id: string;
@@ -8838,6 +8978,10 @@ export type CreateAutomateSessionMutation = {
                 closeConnection: boolean;
                 updateContentLength: boolean;
                 strategy: AutomatePayloadStrategy;
+                script?: {
+                    __typename: "AutomateScript";
+                    source: string;
+                } | undefined | null;
                 concurrency: {
                     __typename: "AutomateConcurrencySetting";
                     delay: number;
@@ -8948,6 +9092,10 @@ export type RenameAutomateSessionMutation = {
                 closeConnection: boolean;
                 updateContentLength: boolean;
                 strategy: AutomatePayloadStrategy;
+                script?: {
+                    __typename: "AutomateScript";
+                    source: string;
+                } | undefined | null;
                 concurrency: {
                     __typename: "AutomateConcurrencySetting";
                     delay: number;
@@ -9050,6 +9198,10 @@ export type UpdateAutomateSessionMutation = {
                 closeConnection: boolean;
                 updateContentLength: boolean;
                 strategy: AutomatePayloadStrategy;
+                script?: {
+                    __typename: "AutomateScript";
+                    source: string;
+                } | undefined | null;
                 concurrency: {
                     __typename: "AutomateConcurrencySetting";
                     delay: number;
@@ -9266,6 +9418,7 @@ export type CreatedAutomateEntryRequestSubscription = {
                 sequenceId: string;
                 automateEntryId: string;
                 error?: string | undefined | null;
+                label?: string | undefined | null;
                 request: {
                     __typename: "Request";
                     id: string;
@@ -9316,6 +9469,17 @@ export type CreatedAutomateEntryRequestSubscription = {
         };
     };
 };
+export type CreatedAutomateScriptLogSubscriptionVariables = Exact<{
+    [key: string]: never;
+}>;
+export type CreatedAutomateScriptLogSubscription = {
+    createdAutomateScriptLog: {
+        taskId: string;
+        level: LogLevel;
+        message: string;
+        createdAt: Date;
+    };
+};
 export type CreatedAutomateTaskSubscriptionVariables = Exact<{
     [key: string]: never;
 }>;
@@ -9347,6 +9511,13 @@ export type DeletedAutomateTaskSubscription = {
         deletedAutomateTaskId: string;
         snapshot: number;
         status: TaskStatus;
+        error?: {
+            __typename: "AutomateTaskUserError";
+            code: string;
+            automateTaskReason: AutomateTaskErrorReason;
+        } | {
+            __typename: "OtherUserError";
+        } | undefined | null;
     };
 };
 export type UpdatedAutomateTaskSubscriptionVariables = Exact<{
@@ -9428,6 +9599,11 @@ export type CreatedAutomateSessionSubscription = {
                 id: string;
                 name: string;
                 createdAt: Date;
+                settings: {
+                    script?: {
+                        __typename: "AutomateScript";
+                    } | undefined | null;
+                };
                 entries: Array<{
                     __typename: "AutomateEntry";
                     id: string;
@@ -9453,6 +9629,11 @@ export type UpdatedAutomateSessionSubscription = {
                 id: string;
                 name: string;
                 createdAt: Date;
+                settings: {
+                    script?: {
+                        __typename: "AutomateScript";
+                    } | undefined | null;
+                };
                 entries: Array<{
                     __typename: "AutomateEntry";
                     id: string;
@@ -11441,6 +11622,11 @@ export type OobUserErrorFullFragment = {
     __typename: "OOBUserError";
     reason: OobErrorReason;
     code: string;
+};
+export type AutomateTaskUserErrorFullFragment = {
+    __typename: "AutomateTaskUserError";
+    code: string;
+    automateTaskReason: AutomateTaskErrorReason;
 };
 export type DataExportStoredMetaFragment = {
     __typename: "DataExportStored";
@@ -22785,10 +22971,6 @@ export type DeleteOobSessionMutation = {
             __typename: "OtherUserError";
             code: string;
         } | {
-            __typename: "PermissionDeniedUserError";
-            code: string;
-            permissionDeniedReason: PermissionDeniedErrorReason;
-        } | {
             __typename: "ReadOnlyUserError";
             code: string;
         } | undefined | null;
@@ -23723,8 +23905,14 @@ export type PortableSettingRefFullFragment = {
     subset: PortableSettingsSubset;
     identifier: string;
 };
+export type PortableSettingsSkippedSubsetFullFragment = {
+    __typename: "PortableSettingsSkippedSubset";
+    subset: string;
+    reason: PortableSettingsSkipReason;
+};
 export type PortableSettingsPreviewFullFragment = {
     __typename: "PortableSettingsPreview";
+    subsets: Array<PortableSettingsSubset>;
     new: Array<{
         __typename: "PortableSettingsPreviewEntry";
         value: unknown;
@@ -23763,14 +23951,19 @@ export type PortableSettingsPreviewFullFragment = {
             identifier: string;
         };
     } | {
+        __typename: "PortableSettingsSkippedSubset";
+        subset: string;
+        reason: PortableSettingsSkipReason;
+    } | {
         __typename: "UnknownPortableSettings";
         data: unknown;
     }>;
-    revision: {
+    revisions: Array<{
         __typename: "PortableSettingsRevision";
+        subset: PortableSettingsSubset;
         storage: string;
         acknowledgement: string;
-    };
+    }>;
 };
 export type PortableSettingsQueryVariables = Exact<{
     [key: string]: never;
@@ -23802,6 +23995,7 @@ export type PreviewPortableSettingsQuery = {
         id: string;
         previewPortableSettings: {
             __typename: "PortableSettingsPreview";
+            subsets: Array<PortableSettingsSubset>;
             new: Array<{
                 __typename: "PortableSettingsPreviewEntry";
                 value: unknown;
@@ -23840,20 +24034,26 @@ export type PreviewPortableSettingsQuery = {
                     identifier: string;
                 };
             } | {
+                __typename: "PortableSettingsSkippedSubset";
+                subset: string;
+                reason: PortableSettingsSkipReason;
+            } | {
                 __typename: "UnknownPortableSettings";
                 data: unknown;
             }>;
-            revision: {
+            revisions: Array<{
                 __typename: "PortableSettingsRevision";
+                subset: PortableSettingsSubset;
                 storage: string;
                 acknowledgement: string;
-            };
+            }>;
         };
     } | {
         __typename: "GuestUser";
         id: string;
         previewPortableSettings: {
             __typename: "PortableSettingsPreview";
+            subsets: Array<PortableSettingsSubset>;
             new: Array<{
                 __typename: "PortableSettingsPreviewEntry";
                 value: unknown;
@@ -23892,14 +24092,19 @@ export type PreviewPortableSettingsQuery = {
                     identifier: string;
                 };
             } | {
+                __typename: "PortableSettingsSkippedSubset";
+                subset: string;
+                reason: PortableSettingsSkipReason;
+            } | {
                 __typename: "UnknownPortableSettings";
                 data: unknown;
             }>;
-            revision: {
+            revisions: Array<{
                 __typename: "PortableSettingsRevision";
+                subset: PortableSettingsSubset;
                 storage: string;
                 acknowledgement: string;
-            };
+            }>;
         };
     } | {
         __typename: "ScriptUser";
@@ -43585,6 +43790,208 @@ export type DeletedScopeSubscription = {
         deletedScopeId: string;
     };
 };
+export type SettingsSnapshotFullFragment = {
+    __typename: "SettingsSnapshot";
+    name: string;
+    createdAt: Date;
+};
+export type SettingsSnapshotPreviewFullFragment = {
+    __typename: "SettingsSnapshotPreview";
+    name: string;
+    createdAt: Date;
+    preview: {
+        __typename: "PortableSettingsPreview";
+        subsets: Array<PortableSettingsSubset>;
+        new: Array<{
+            __typename: "PortableSettingsPreviewEntry";
+            value: unknown;
+            setting: {
+                __typename: "PortableSettingRef";
+                subset: PortableSettingsSubset;
+                identifier: string;
+            };
+        }>;
+        collisions: Array<{
+            __typename: "PortableSettingsPreviewCollision";
+            before: unknown;
+            after: unknown;
+            setting: {
+                __typename: "PortableSettingRef";
+                subset: PortableSettingsSubset;
+                identifier: string;
+            };
+        }>;
+        deletes: Array<{
+            __typename: "PortableSettingsPreviewEntry";
+            value: unknown;
+            setting: {
+                __typename: "PortableSettingRef";
+                subset: PortableSettingsSubset;
+                identifier: string;
+            };
+        }>;
+        issues: Array<{
+            __typename: "DuplicatePortableSettings";
+            selected: unknown;
+            rejected: Array<unknown>;
+            setting: {
+                __typename: "PortableSettingRef";
+                subset: PortableSettingsSubset;
+                identifier: string;
+            };
+        } | {
+            __typename: "PortableSettingsSkippedSubset";
+            subset: string;
+            reason: PortableSettingsSkipReason;
+        } | {
+            __typename: "UnknownPortableSettings";
+            data: unknown;
+        }>;
+        revisions: Array<{
+            __typename: "PortableSettingsRevision";
+            subset: PortableSettingsSubset;
+            storage: string;
+            acknowledgement: string;
+        }>;
+    };
+};
+export type SettingsSnapshotsQueryVariables = Exact<{
+    [key: string]: never;
+}>;
+export type SettingsSnapshotsQuery = {
+    viewer: {
+        __typename: "CloudUser";
+        id: string;
+        settingsSnapshots: Array<{
+            __typename: "SettingsSnapshot";
+            name: string;
+            createdAt: Date;
+        }>;
+    } | {
+        __typename: "GuestUser";
+    } | {
+        __typename: "ScriptUser";
+    };
+};
+export type PreviewSettingsSnapshotQueryVariables = Exact<{
+    name: Scalars["String"]["input"];
+    subsets: Array<PortableSettingsSubset> | PortableSettingsSubset;
+}>;
+export type PreviewSettingsSnapshotQuery = {
+    viewer: {
+        __typename: "CloudUser";
+        id: string;
+        previewSettingsSnapshot?: {
+            __typename: "SettingsSnapshotPreview";
+            name: string;
+            createdAt: Date;
+            preview: {
+                __typename: "PortableSettingsPreview";
+                subsets: Array<PortableSettingsSubset>;
+                new: Array<{
+                    __typename: "PortableSettingsPreviewEntry";
+                    value: unknown;
+                    setting: {
+                        __typename: "PortableSettingRef";
+                        subset: PortableSettingsSubset;
+                        identifier: string;
+                    };
+                }>;
+                collisions: Array<{
+                    __typename: "PortableSettingsPreviewCollision";
+                    before: unknown;
+                    after: unknown;
+                    setting: {
+                        __typename: "PortableSettingRef";
+                        subset: PortableSettingsSubset;
+                        identifier: string;
+                    };
+                }>;
+                deletes: Array<{
+                    __typename: "PortableSettingsPreviewEntry";
+                    value: unknown;
+                    setting: {
+                        __typename: "PortableSettingRef";
+                        subset: PortableSettingsSubset;
+                        identifier: string;
+                    };
+                }>;
+                issues: Array<{
+                    __typename: "DuplicatePortableSettings";
+                    selected: unknown;
+                    rejected: Array<unknown>;
+                    setting: {
+                        __typename: "PortableSettingRef";
+                        subset: PortableSettingsSubset;
+                        identifier: string;
+                    };
+                } | {
+                    __typename: "PortableSettingsSkippedSubset";
+                    subset: string;
+                    reason: PortableSettingsSkipReason;
+                } | {
+                    __typename: "UnknownPortableSettings";
+                    data: unknown;
+                }>;
+                revisions: Array<{
+                    __typename: "PortableSettingsRevision";
+                    subset: PortableSettingsSubset;
+                    storage: string;
+                    acknowledgement: string;
+                }>;
+            };
+        } | undefined | null;
+    } | {
+        __typename: "GuestUser";
+    } | {
+        __typename: "ScriptUser";
+    };
+};
+export type UploadSettingsSnapshotMutationVariables = Exact<{
+    input: UploadSettingsSnapshotInput;
+}>;
+export type UploadSettingsSnapshotMutation = {
+    uploadSettingsSnapshot: {
+        created: boolean;
+        snapshot?: {
+            __typename: "SettingsSnapshot";
+            name: string;
+            createdAt: Date;
+        } | undefined | null;
+        error?: {
+            __typename: "CloudUserError";
+            code: string;
+            cloudReason: CloudErrorReason;
+        } | {
+            __typename: "OtherUserError";
+            code: string;
+        } | undefined | null;
+    };
+};
+export type DeleteSettingsSnapshotMutationVariables = Exact<{
+    name: Scalars["String"]["input"];
+}>;
+export type DeleteSettingsSnapshotMutation = {
+    deleteSettingsSnapshot: {
+        deletedName?: string | undefined | null;
+        error?: {
+            __typename: "CloudUserError";
+            code: string;
+            cloudReason: CloudErrorReason;
+        } | {
+            __typename: "OtherUserError";
+            code: string;
+        } | undefined | null;
+    };
+};
+export type ViewerSettingsSnapshotsChangedSubscriptionVariables = Exact<{
+    [key: string]: never;
+}>;
+export type ViewerSettingsSnapshotsChangedSubscription = {
+    viewerSettingsSnapshotsChanged: {
+        userId: string;
+    };
+};
 export type SitemapEntryEdgeMetaFragment = {
     __typename: "SitemapEntryEdge";
     cursor: string;
@@ -48378,16 +48785,17 @@ export declare const AutomatePayloadFullFragmentDoc = "\n    fragment automatePa
 export declare const AutomatePlaceholderFullFragmentDoc = "\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    ";
 export declare const AutomateRedirectFullFragmentDoc = "\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    ";
 export declare const AutomateExtractorsFullFragmentDoc = "\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    ";
-export declare const AutomateSettingsFullFragmentDoc = "\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n}\n    ";
+export declare const AutomateScriptFullFragmentDoc = "\n    fragment automateScriptFull on AutomateScript {\n  __typename\n  source\n}\n    ";
+export declare const AutomateSettingsFullFragmentDoc = "\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n  script {\n    ...automateScriptFull\n  }\n}\n    ";
 export declare const AutomateEntryFullFragmentDoc = "\n    fragment automateEntryFull on AutomateEntry {\n  ...automateEntryMeta\n  settings {\n    ...automateSettingsFull\n  }\n}\n    ";
 export declare const RequestMetadataFullFragmentDoc = "\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    ";
 export declare const ResponseMetaFragmentDoc = "\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    ";
 export declare const RequestMetaFragmentDoc = "\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    ";
 export declare const AutomateEntryRequestPayloadFullFragmentDoc = "\n    fragment automateEntryRequestPayloadFull on AutomateEntryRequestPayload {\n  __typename\n  position\n  raw\n}\n    ";
 export declare const AutomateEntryRequestExtractFullFragmentDoc = "\n    fragment automateEntryRequestExtractFull on AutomateEntryExtract {\n  __typename\n  name\n  raw\n}\n    ";
-export declare const AutomateEntryRequestMetaFragmentDoc = "\n    fragment automateEntryRequestMeta on AutomateEntryRequest {\n  __typename\n  sequenceId\n  automateEntryId\n  error\n  request {\n    ...requestMeta\n  }\n  payloads {\n    ...automateEntryRequestPayloadFull\n  }\n  extracts {\n    ...automateEntryRequestExtractFull\n  }\n}\n    ";
+export declare const AutomateEntryRequestMetaFragmentDoc = "\n    fragment automateEntryRequestMeta on AutomateEntryRequest {\n  __typename\n  sequenceId\n  automateEntryId\n  error\n  label\n  request {\n    ...requestMeta\n  }\n  payloads {\n    ...automateEntryRequestPayloadFull\n  }\n  extracts {\n    ...automateEntryRequestExtractFull\n  }\n}\n    ";
 export declare const AutomateEntryRequestEdgeMetaFragmentDoc = "\n    fragment automateEntryRequestEdgeMeta on AutomateEntryRequestEdge {\n  __typename\n  node {\n    ...automateEntryRequestMeta\n  }\n  cursor\n}\n    ";
-export declare const AutomateSessionMetaFragmentDoc = "\n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  entries {\n    ...automateEntryMeta\n  }\n}\n    ";
+export declare const AutomateSessionMetaFragmentDoc = "\n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  settings {\n    script {\n      __typename\n    }\n  }\n  entries {\n    ...automateEntryMeta\n  }\n}\n    ";
 export declare const AutomateSessionEdgeMetaFragmentDoc = "\n    fragment automateSessionEdgeMeta on AutomateSessionEdge {\n  node {\n    ...automateSessionMeta\n  }\n}\n    ";
 export declare const ConnectionInfoFullFragmentDoc = "\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    ";
 export declare const AutomateSessionFullFragmentDoc = "\n    fragment automateSessionFull on AutomateSession {\n  ...automateSessionMeta\n  connection {\n    ...connectionInfoFull\n  }\n  settings {\n    ...automateSettingsFull\n  }\n  raw\n}\n    ";
@@ -48436,6 +48844,7 @@ export declare const NewerVersionUserErrorFullFragmentDoc = "\n    fragment newe
 export declare const AuthorizationUserErrorFullFragmentDoc = "\n    fragment authorizationUserErrorFull on AuthorizationUserError {\n  ...userErrorFull\n  reason\n}\n    ";
 export declare const RankUserErrorFullFragmentDoc = "\n    fragment rankUserErrorFull on RankUserError {\n  ...userErrorFull\n  reason\n}\n    ";
 export declare const OobUserErrorFullFragmentDoc = "\n    fragment oobUserErrorFull on OOBUserError {\n  ...userErrorFull\n  reason\n}\n    ";
+export declare const AutomateTaskUserErrorFullFragmentDoc = "\n    fragment automateTaskUserErrorFull on AutomateTaskUserError {\n  ...userErrorFull\n  automateTaskReason: reason\n}\n    ";
 export declare const DataExportStoredMetaFieldsFragmentDoc = "\n    fragment dataExportStoredMetaFields on DataExportStored {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  format\n  error\n  createdAt\n}\n    ";
 export declare const DataExportStoredMetaFragmentDoc = "\n    fragment dataExportStoredMeta on DataExportStored {\n  ...dataExportStoredMetaFields\n}\n    ";
 export declare const DataExportStoredFullFieldsFragmentDoc = "\n    fragment dataExportStoredFullFields on DataExportStored {\n  ...dataExportStoredMeta\n  fileDownloadUrl: downloadUri\n}\n    ";
@@ -48524,8 +48933,6 @@ export declare const PluginWorkflowFullFragmentDoc = "\n    fragment pluginWorkf
 export declare const PluginPackageFullFragmentDoc = "\n    fragment pluginPackageFull on PluginPackage {\n  ...pluginPackageMeta\n  plugins {\n    ... on PluginFrontend {\n      ...pluginFrontendFull\n    }\n    ... on PluginBackend {\n      ...pluginBackendFull\n    }\n    ... on PluginWorkflow {\n      ...pluginWorkflowFull\n    }\n  }\n}\n    ";
 export declare const StorePluginPackageFullFragmentDoc = "\n    fragment storePluginPackageFull on StorePluginPackage {\n  author {\n    email\n    name\n    url\n  }\n  description\n  downloads\n  license\n  manifestId\n  name\n  repository\n  version\n  official\n  quality\n  readmeUrl\n  changelogUrl\n}\n    ";
 export declare const PluginPackageDataFullFragmentDoc = "\n    fragment pluginPackageDataFull on PluginPackageData {\n  key\n  value\n  flags {\n    exportable\n  }\n  package {\n    id\n  }\n}\n    ";
-export declare const PortableSettingRefFullFragmentDoc = "\n    fragment portableSettingRefFull on PortableSettingRef {\n  __typename\n  subset\n  identifier\n}\n    ";
-export declare const PortableSettingsPreviewFullFragmentDoc = "\n    fragment portableSettingsPreviewFull on PortableSettingsPreview {\n  __typename\n  new {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  collisions {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    before\n    after\n  }\n  deletes {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  issues {\n    __typename\n    ... on UnknownPortableSettings {\n      data\n    }\n    ... on DuplicatePortableSettings {\n      setting {\n        ...portableSettingRefFull\n      }\n      selected\n      rejected\n    }\n  }\n  revision {\n    __typename\n    storage\n    acknowledgement\n  }\n}\n    ";
 export declare const ProjectConfigStreamFullFragmentDoc = "\n    fragment projectConfigStreamFull on ProjectConfigStream {\n  stripExtension\n}\n    ";
 export declare const ProjectConfigFullFragmentDoc = "\n    fragment projectConfigFull on ProjectConfig {\n  stream {\n    ...projectConfigStreamFull\n  }\n}\n    ";
 export declare const CurrentProjectFullFragmentDoc = "\n    fragment currentProjectFull on CurrentProject {\n  project {\n    ...projectFull\n  }\n  config {\n    ...projectConfigFull\n  }\n}\n    ";
@@ -48570,6 +48977,11 @@ export declare const ReleaseFullFragmentDoc = "\n    fragment releaseFull on Rel
 export declare const CloudStatusFullFragmentDoc = "\n    fragment cloudStatusFull on CloudStatus {\n  __typename\n  sync\n}\n    ";
 export declare const LogLineFullFragmentDoc = "\n    fragment logLineFull on LogLine {\n  __typename\n  level\n  message\n  target\n  timestamp\n}\n    ";
 export declare const ScopeFullFragmentDoc = "\n    fragment scopeFull on Scope {\n  __typename\n  id\n  name\n  allowlist\n  denylist\n  indexed\n}\n    ";
+export declare const SettingsSnapshotFullFragmentDoc = "\n    fragment settingsSnapshotFull on SettingsSnapshot {\n  __typename\n  name\n  createdAt\n}\n    ";
+export declare const PortableSettingRefFullFragmentDoc = "\n    fragment portableSettingRefFull on PortableSettingRef {\n  __typename\n  subset\n  identifier\n}\n    ";
+export declare const PortableSettingsSkippedSubsetFullFragmentDoc = "\n    fragment portableSettingsSkippedSubsetFull on PortableSettingsSkippedSubset {\n  __typename\n  subset\n  reason\n}\n    ";
+export declare const PortableSettingsPreviewFullFragmentDoc = "\n    fragment portableSettingsPreviewFull on PortableSettingsPreview {\n  __typename\n  new {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  collisions {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    before\n    after\n  }\n  deletes {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  issues {\n    __typename\n    ... on UnknownPortableSettings {\n      data\n    }\n    ... on DuplicatePortableSettings {\n      setting {\n        ...portableSettingRefFull\n      }\n      selected\n      rejected\n    }\n    ... on PortableSettingsSkippedSubset {\n      ...portableSettingsSkippedSubsetFull\n    }\n  }\n  subsets\n  revisions {\n    __typename\n    subset\n    storage\n    acknowledgement\n  }\n}\n    ";
+export declare const SettingsSnapshotPreviewFullFragmentDoc = "\n    fragment settingsSnapshotPreviewFull on SettingsSnapshotPreview {\n  __typename\n  name\n  createdAt\n  preview {\n    ...portableSettingsPreviewFull\n  }\n}\n    ";
 export declare const SitemapEntryMetaFragmentDoc = "\n    fragment sitemapEntryMeta on SitemapEntry {\n  __typename\n  id\n  label\n  kind\n  parentId\n  metadata {\n    ... on SitemapEntryMetadataDomain {\n      isTls\n      port\n    }\n  }\n  hasDescendants\n}\n    ";
 export declare const SitemapEntryEdgeMetaFragmentDoc = "\n    fragment sitemapEntryEdgeMeta on SitemapEntryEdge {\n  __typename\n  cursor\n  node {\n    ...sitemapEntryMeta\n  }\n}\n    ";
 export declare const StreamMetaFragmentDoc = "\n    fragment streamMeta on Stream {\n  __typename\n  id\n  createdAt\n  direction\n  host\n  isTls\n  path\n  port\n  protocol\n  source\n  color\n}\n    ";
@@ -48622,33 +49034,34 @@ export declare const RefreshAuthenticationTokenDocument = "\n    mutation refres
 export declare const LogoutDocument = "\n    mutation logout {\n  logout {\n    success\n    error {\n      ... on CloudUserError {\n        ...cloudUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment cloudUserErrorFull on CloudUserError {\n  ...userErrorFull\n  cloudReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
 export declare const LoginAsGuestDocument = "\n    mutation loginAsGuest {\n  loginAsGuest {\n    token {\n      ...authenticationTokenFull\n    }\n    error {\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment authenticationTokenFull on AuthenticationToken {\n  __typename\n  accessToken\n  expiresAt\n  refreshToken\n  scopes\n}\n    \n\n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
 export declare const CreatedAuthenticationTokenDocument = "\n    subscription createdAuthenticationToken($requestId: ID!) {\n  createdAuthenticationToken(requestId: $requestId) {\n    token {\n      ...authenticationTokenFull\n    }\n    error {\n      ... on AuthenticationUserError {\n        ...authenticationUserErrorFull\n      }\n      ... on InternalUserError {\n        ...internalUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment authenticationTokenFull on AuthenticationToken {\n  __typename\n  accessToken\n  expiresAt\n  refreshToken\n  scopes\n}\n    \n\n    fragment authenticationUserErrorFull on AuthenticationUserError {\n  ...userErrorFull\n  reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment internalUserErrorFull on InternalUserError {\n  ...userErrorFull\n  message\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
-export declare const AutomateEntryDocument = "\n    query automateEntry($id: ID!) {\n  automateEntry(id: $id) {\n    ...automateEntryFull\n  }\n}\n    \n    fragment automateEntryFull on AutomateEntry {\n  ...automateEntryMeta\n  settings {\n    ...automateSettingsFull\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    ";
-export declare const AutomateEntryRequestsDocument = "\n    query automateEntryRequests($id: ID!, $after: String, $first: Int, $before: String, $last: Int, $order: AutomateEntryRequestOrderInput, $filter: HTTPQLInput) {\n  automateEntry(id: $id) {\n    ...automateEntryFull\n    requests(\n      after: $after\n      before: $before\n      first: $first\n      last: $last\n      order: $order\n      filter: $filter\n    ) {\n      snapshot\n      edges {\n        ...automateEntryRequestEdgeMeta\n      }\n    }\n  }\n}\n    \n    fragment automateEntryFull on AutomateEntry {\n  ...automateEntryMeta\n  settings {\n    ...automateSettingsFull\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    \n\n    fragment automateEntryRequestEdgeMeta on AutomateEntryRequestEdge {\n  __typename\n  node {\n    ...automateEntryRequestMeta\n  }\n  cursor\n}\n    \n\n    fragment automateEntryRequestMeta on AutomateEntryRequest {\n  __typename\n  sequenceId\n  automateEntryId\n  error\n  request {\n    ...requestMeta\n  }\n  payloads {\n    ...automateEntryRequestPayloadFull\n  }\n  extracts {\n    ...automateEntryRequestExtractFull\n  }\n}\n    \n\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    \n\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    \n\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    \n\n    fragment automateEntryRequestPayloadFull on AutomateEntryRequestPayload {\n  __typename\n  position\n  raw\n}\n    \n\n    fragment automateEntryRequestExtractFull on AutomateEntryExtract {\n  __typename\n  name\n  raw\n}\n    ";
-export declare const AutomateEntryRequestsByOffsetDocument = "\n    query automateEntryRequestsByOffset($id: ID!, $limit: Int, $offset: Int, $order: AutomateEntryRequestOrderInput, $filter: HTTPQLInput) {\n  automateEntry(id: $id) {\n    ...automateEntryFull\n    requestsByOffset(limit: $limit, offset: $offset, order: $order, filter: $filter) {\n      snapshot\n      edges {\n        ...automateEntryRequestEdgeMeta\n      }\n    }\n  }\n}\n    \n    fragment automateEntryFull on AutomateEntry {\n  ...automateEntryMeta\n  settings {\n    ...automateSettingsFull\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    \n\n    fragment automateEntryRequestEdgeMeta on AutomateEntryRequestEdge {\n  __typename\n  node {\n    ...automateEntryRequestMeta\n  }\n  cursor\n}\n    \n\n    fragment automateEntryRequestMeta on AutomateEntryRequest {\n  __typename\n  sequenceId\n  automateEntryId\n  error\n  request {\n    ...requestMeta\n  }\n  payloads {\n    ...automateEntryRequestPayloadFull\n  }\n  extracts {\n    ...automateEntryRequestExtractFull\n  }\n}\n    \n\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    \n\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    \n\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    \n\n    fragment automateEntryRequestPayloadFull on AutomateEntryRequestPayload {\n  __typename\n  position\n  raw\n}\n    \n\n    fragment automateEntryRequestExtractFull on AutomateEntryExtract {\n  __typename\n  name\n  raw\n}\n    ";
-export declare const AutomateEntryRequestsCountDocument = "\n    query automateEntryRequestsCount($id: ID!, $filter: HTTPQLInput) {\n  automateEntry(id: $id) {\n    ...automateEntryFull\n    requests(first: 0, filter: $filter) {\n      count {\n        ...countFull\n      }\n    }\n  }\n}\n    \n    fragment automateEntryFull on AutomateEntry {\n  ...automateEntryMeta\n  settings {\n    ...automateSettingsFull\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    \n\n    fragment countFull on Count {\n  __typename\n  value\n  snapshot\n}\n    ";
-export declare const AutomateSessionsStateDocument = "\n    query automateSessionsState {\n  automateSessions {\n    edges {\n      ...automateSessionEdgeMeta\n    }\n  }\n  automateTasks {\n    edges {\n      ...automateTaskEdgeMeta\n    }\n    pageInfo {\n      ...pageInfoFull\n    }\n  }\n}\n    \n    fragment automateSessionEdgeMeta on AutomateSessionEdge {\n  node {\n    ...automateSessionMeta\n  }\n}\n    \n\n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  entries {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment automateTaskEdgeMeta on AutomateTaskEdge {\n  node {\n    ...automateTaskMeta\n  }\n}\n    \n\n    fragment automateTaskMeta on AutomateTask {\n  id\n  paused\n  entry {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment pageInfoFull on PageInfo {\n  __typename\n  hasPreviousPage\n  hasNextPage\n  startCursor\n  endCursor\n}\n    ";
-export declare const AutomateSessionDocument = "\n    query automateSession($id: ID!) {\n  automateSession(id: $id) {\n    ...automateSessionFull\n  }\n}\n    \n    fragment automateSessionFull on AutomateSession {\n  ...automateSessionMeta\n  connection {\n    ...connectionInfoFull\n  }\n  settings {\n    ...automateSettingsFull\n  }\n  raw\n}\n    \n\n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  entries {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    ";
+export declare const AutomateEntryDocument = "\n    query automateEntry($id: ID!) {\n  automateEntry(id: $id) {\n    ...automateEntryFull\n  }\n}\n    \n    fragment automateEntryFull on AutomateEntry {\n  ...automateEntryMeta\n  settings {\n    ...automateSettingsFull\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n  script {\n    ...automateScriptFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    \n\n    fragment automateScriptFull on AutomateScript {\n  __typename\n  source\n}\n    ";
+export declare const AutomateEntryRequestsDocument = "\n    query automateEntryRequests($id: ID!, $after: String, $first: Int, $before: String, $last: Int, $order: AutomateEntryRequestOrderInput, $filter: HTTPQLInput) {\n  automateEntry(id: $id) {\n    ...automateEntryFull\n    requests(\n      after: $after\n      before: $before\n      first: $first\n      last: $last\n      order: $order\n      filter: $filter\n    ) {\n      snapshot\n      edges {\n        ...automateEntryRequestEdgeMeta\n      }\n    }\n  }\n}\n    \n    fragment automateEntryFull on AutomateEntry {\n  ...automateEntryMeta\n  settings {\n    ...automateSettingsFull\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n  script {\n    ...automateScriptFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    \n\n    fragment automateScriptFull on AutomateScript {\n  __typename\n  source\n}\n    \n\n    fragment automateEntryRequestEdgeMeta on AutomateEntryRequestEdge {\n  __typename\n  node {\n    ...automateEntryRequestMeta\n  }\n  cursor\n}\n    \n\n    fragment automateEntryRequestMeta on AutomateEntryRequest {\n  __typename\n  sequenceId\n  automateEntryId\n  error\n  label\n  request {\n    ...requestMeta\n  }\n  payloads {\n    ...automateEntryRequestPayloadFull\n  }\n  extracts {\n    ...automateEntryRequestExtractFull\n  }\n}\n    \n\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    \n\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    \n\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    \n\n    fragment automateEntryRequestPayloadFull on AutomateEntryRequestPayload {\n  __typename\n  position\n  raw\n}\n    \n\n    fragment automateEntryRequestExtractFull on AutomateEntryExtract {\n  __typename\n  name\n  raw\n}\n    ";
+export declare const AutomateEntryRequestsByOffsetDocument = "\n    query automateEntryRequestsByOffset($id: ID!, $limit: Int, $offset: Int, $order: AutomateEntryRequestOrderInput, $filter: HTTPQLInput) {\n  automateEntry(id: $id) {\n    ...automateEntryFull\n    requestsByOffset(limit: $limit, offset: $offset, order: $order, filter: $filter) {\n      snapshot\n      edges {\n        ...automateEntryRequestEdgeMeta\n      }\n    }\n  }\n}\n    \n    fragment automateEntryFull on AutomateEntry {\n  ...automateEntryMeta\n  settings {\n    ...automateSettingsFull\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n  script {\n    ...automateScriptFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    \n\n    fragment automateScriptFull on AutomateScript {\n  __typename\n  source\n}\n    \n\n    fragment automateEntryRequestEdgeMeta on AutomateEntryRequestEdge {\n  __typename\n  node {\n    ...automateEntryRequestMeta\n  }\n  cursor\n}\n    \n\n    fragment automateEntryRequestMeta on AutomateEntryRequest {\n  __typename\n  sequenceId\n  automateEntryId\n  error\n  label\n  request {\n    ...requestMeta\n  }\n  payloads {\n    ...automateEntryRequestPayloadFull\n  }\n  extracts {\n    ...automateEntryRequestExtractFull\n  }\n}\n    \n\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    \n\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    \n\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    \n\n    fragment automateEntryRequestPayloadFull on AutomateEntryRequestPayload {\n  __typename\n  position\n  raw\n}\n    \n\n    fragment automateEntryRequestExtractFull on AutomateEntryExtract {\n  __typename\n  name\n  raw\n}\n    ";
+export declare const AutomateEntryRequestsCountDocument = "\n    query automateEntryRequestsCount($id: ID!, $filter: HTTPQLInput) {\n  automateEntry(id: $id) {\n    ...automateEntryFull\n    requests(first: 0, filter: $filter) {\n      count {\n        ...countFull\n      }\n    }\n  }\n}\n    \n    fragment automateEntryFull on AutomateEntry {\n  ...automateEntryMeta\n  settings {\n    ...automateSettingsFull\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n  script {\n    ...automateScriptFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    \n\n    fragment automateScriptFull on AutomateScript {\n  __typename\n  source\n}\n    \n\n    fragment countFull on Count {\n  __typename\n  value\n  snapshot\n}\n    ";
+export declare const AutomateSessionsStateDocument = "\n    query automateSessionsState {\n  automateSessions {\n    edges {\n      ...automateSessionEdgeMeta\n    }\n  }\n  automateTasks {\n    edges {\n      ...automateTaskEdgeMeta\n    }\n    pageInfo {\n      ...pageInfoFull\n    }\n  }\n}\n    \n    fragment automateSessionEdgeMeta on AutomateSessionEdge {\n  node {\n    ...automateSessionMeta\n  }\n}\n    \n\n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  settings {\n    script {\n      __typename\n    }\n  }\n  entries {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment automateTaskEdgeMeta on AutomateTaskEdge {\n  node {\n    ...automateTaskMeta\n  }\n}\n    \n\n    fragment automateTaskMeta on AutomateTask {\n  id\n  paused\n  entry {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment pageInfoFull on PageInfo {\n  __typename\n  hasPreviousPage\n  hasNextPage\n  startCursor\n  endCursor\n}\n    ";
+export declare const AutomateSessionDocument = "\n    query automateSession($id: ID!) {\n  automateSession(id: $id) {\n    ...automateSessionFull\n  }\n}\n    \n    fragment automateSessionFull on AutomateSession {\n  ...automateSessionMeta\n  connection {\n    ...connectionInfoFull\n  }\n  settings {\n    ...automateSettingsFull\n  }\n  raw\n}\n    \n\n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  settings {\n    script {\n      __typename\n    }\n  }\n  entries {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n  script {\n    ...automateScriptFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    \n\n    fragment automateScriptFull on AutomateScript {\n  __typename\n  source\n}\n    ";
 export declare const TestExtractorDocument = "\n    mutation testExtractor($input: TestExtractorInput!) {\n  testExtractor(input: $input) {\n    extracts\n  }\n}\n    ";
 export declare const DeleteAutomateEntriesDocument = "\n    mutation deleteAutomateEntries($ids: [ID!]!) {\n  deleteAutomateEntries(ids: $ids) {\n    deletedIds\n    errors {\n      ... on TaskInProgressUserError {\n        ...taskInProgressUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment taskInProgressUserErrorFull on TaskInProgressUserError {\n  ...userErrorFull\n  taskId\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
-export declare const RenameAutomateEntryDocument = "\n    mutation renameAutomateEntry($id: ID!, $name: String!) {\n  renameAutomateEntry(id: $id, name: $name) {\n    entry {\n      ...automateEntryFull\n    }\n  }\n}\n    \n    fragment automateEntryFull on AutomateEntry {\n  ...automateEntryMeta\n  settings {\n    ...automateSettingsFull\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    ";
-export declare const CreateAutomateSessionDocument = "\n    mutation createAutomateSession($input: CreateAutomateSessionInput!) {\n  createAutomateSession(input: $input) {\n    session {\n      ...automateSessionFull\n    }\n  }\n}\n    \n    fragment automateSessionFull on AutomateSession {\n  ...automateSessionMeta\n  connection {\n    ...connectionInfoFull\n  }\n  settings {\n    ...automateSettingsFull\n  }\n  raw\n}\n    \n\n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  entries {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    ";
+export declare const RenameAutomateEntryDocument = "\n    mutation renameAutomateEntry($id: ID!, $name: String!) {\n  renameAutomateEntry(id: $id, name: $name) {\n    entry {\n      ...automateEntryFull\n    }\n  }\n}\n    \n    fragment automateEntryFull on AutomateEntry {\n  ...automateEntryMeta\n  settings {\n    ...automateSettingsFull\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n  script {\n    ...automateScriptFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    \n\n    fragment automateScriptFull on AutomateScript {\n  __typename\n  source\n}\n    ";
+export declare const CreateAutomateSessionDocument = "\n    mutation createAutomateSession($input: CreateAutomateSessionInput!) {\n  createAutomateSession(input: $input) {\n    session {\n      ...automateSessionFull\n    }\n  }\n}\n    \n    fragment automateSessionFull on AutomateSession {\n  ...automateSessionMeta\n  connection {\n    ...connectionInfoFull\n  }\n  settings {\n    ...automateSettingsFull\n  }\n  raw\n}\n    \n\n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  settings {\n    script {\n      __typename\n    }\n  }\n  entries {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n  script {\n    ...automateScriptFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    \n\n    fragment automateScriptFull on AutomateScript {\n  __typename\n  source\n}\n    ";
 export declare const DeleteAutomateSessionDocument = "\n    mutation deleteAutomateSession($id: ID!) {\n  deleteAutomateSession(id: $id) {\n    deletedId\n  }\n}\n    ";
-export declare const RenameAutomateSessionDocument = "\n    mutation renameAutomateSession($id: ID!, $name: String!) {\n  renameAutomateSession(id: $id, name: $name) {\n    session {\n      ...automateSessionFull\n    }\n  }\n}\n    \n    fragment automateSessionFull on AutomateSession {\n  ...automateSessionMeta\n  connection {\n    ...connectionInfoFull\n  }\n  settings {\n    ...automateSettingsFull\n  }\n  raw\n}\n    \n\n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  entries {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    ";
-export declare const UpdateAutomateSessionDocument = "\n    mutation updateAutomateSession($id: ID!, $input: UpdateAutomateSessionInput!) {\n  updateAutomateSession(id: $id, input: $input) {\n    session {\n      ...automateSessionFull\n    }\n    error {\n      ... on CloudUserError {\n        ...cloudUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment automateSessionFull on AutomateSession {\n  ...automateSessionMeta\n  connection {\n    ...connectionInfoFull\n  }\n  settings {\n    ...automateSettingsFull\n  }\n  raw\n}\n    \n\n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  entries {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    \n\n    fragment cloudUserErrorFull on CloudUserError {\n  ...userErrorFull\n  cloudReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    ";
+export declare const RenameAutomateSessionDocument = "\n    mutation renameAutomateSession($id: ID!, $name: String!) {\n  renameAutomateSession(id: $id, name: $name) {\n    session {\n      ...automateSessionFull\n    }\n  }\n}\n    \n    fragment automateSessionFull on AutomateSession {\n  ...automateSessionMeta\n  connection {\n    ...connectionInfoFull\n  }\n  settings {\n    ...automateSettingsFull\n  }\n  raw\n}\n    \n\n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  settings {\n    script {\n      __typename\n    }\n  }\n  entries {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n  script {\n    ...automateScriptFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    \n\n    fragment automateScriptFull on AutomateScript {\n  __typename\n  source\n}\n    ";
+export declare const UpdateAutomateSessionDocument = "\n    mutation updateAutomateSession($id: ID!, $input: UpdateAutomateSessionInput!) {\n  updateAutomateSession(id: $id, input: $input) {\n    session {\n      ...automateSessionFull\n    }\n    error {\n      ... on CloudUserError {\n        ...cloudUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment automateSessionFull on AutomateSession {\n  ...automateSessionMeta\n  connection {\n    ...connectionInfoFull\n  }\n  settings {\n    ...automateSettingsFull\n  }\n  raw\n}\n    \n\n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  settings {\n    script {\n      __typename\n    }\n  }\n  entries {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment connectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n    \n\n    fragment automateSettingsFull on AutomateSettings {\n  __typename\n  closeConnection\n  updateContentLength\n  strategy\n  concurrency {\n    ...concurrencySettingFull\n  }\n  retryOnFailure {\n    ...retryOnFailureSettingFull\n  }\n  payloads {\n    ...automatePayloadFull\n  }\n  placeholders {\n    ...automatePlaceholderFull\n  }\n  redirect {\n    ...automateRedirectFull\n  }\n  extractors {\n    ...automateExtractorsFull\n  }\n  script {\n    ...automateScriptFull\n  }\n}\n    \n\n    fragment concurrencySettingFull on AutomateConcurrencySetting {\n  __typename\n  delay\n  workers\n}\n    \n\n    fragment retryOnFailureSettingFull on AutomateRetryOnFailureSetting {\n  __typename\n  backoff\n  maximumRetries\n}\n    \n\n    fragment automatePayloadFull on AutomatePayload {\n  __typename\n  options {\n    ... on AutomateSimpleListPayload {\n      ...simpleListPayloadOptionsFull\n    }\n    ... on AutomateHostedFilePayload {\n      ...hostedFilePayloadOptionsFull\n    }\n    ... on AutomateNullPayload {\n      ...nullPayloadOptionsFull\n    }\n    ... on AutomateNumberPayload {\n      ...numberPayloadOptionsFull\n    }\n  }\n  preprocessors {\n    ...automatePreprocessorFull\n  }\n}\n    \n\n    fragment simpleListPayloadOptionsFull on AutomateSimpleListPayload {\n  __typename\n  list\n}\n    \n\n    fragment hostedFilePayloadOptionsFull on AutomateHostedFilePayload {\n  __typename\n  id\n  delimiter\n}\n    \n\n    fragment nullPayloadOptionsFull on AutomateNullPayload {\n  __typename\n  quantity\n}\n    \n\n    fragment numberPayloadOptionsFull on AutomateNumberPayload {\n  __typename\n  range {\n    ...rangeFull\n  }\n  increments\n  minLength\n}\n    \n\n    fragment rangeFull on Range {\n  start\n  end\n}\n    \n\n    fragment automatePreprocessorFull on AutomatePreprocessor {\n  __typename\n  options {\n    ... on AutomatePrefixPreprocessor {\n      ...automatePrefixPreprocessorFull\n    }\n    ... on AutomateSuffixPreprocessor {\n      ...automateSuffixPreprocessorFull\n    }\n    ... on AutomateWorkflowPreprocessor {\n      ...automateWorkflowPreprocessorFull\n    }\n    ... on AutomateUrlEncodePreprocessor {\n      ...automateUrlEncodePreprocessorFull\n    }\n  }\n}\n    \n\n    fragment automatePrefixPreprocessorFull on AutomatePrefixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateSuffixPreprocessorFull on AutomateSuffixPreprocessor {\n  __typename\n  value\n}\n    \n\n    fragment automateWorkflowPreprocessorFull on AutomateWorkflowPreprocessor {\n  __typename\n  id\n}\n    \n\n    fragment automateUrlEncodePreprocessorFull on AutomateUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n    \n\n    fragment automatePlaceholderFull on AutomatePlaceholder {\n  __typename\n  start\n  end\n}\n    \n\n    fragment automateRedirectFull on AutomateRedirectSetting {\n  __typename\n  max\n  strategy\n}\n    \n\n    fragment automateExtractorsFull on AutomateExtractorRegex {\n  __typename\n  body\n  regex\n  workflowId\n}\n    \n\n    fragment automateScriptFull on AutomateScript {\n  __typename\n  source\n}\n    \n\n    fragment cloudUserErrorFull on CloudUserError {\n  ...userErrorFull\n  cloudReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    ";
 export declare const CancelAutomateTaskDocument = "\n    mutation cancelAutomateTask($id: ID!) {\n  cancelAutomateTask(id: $id) {\n    cancelledId\n    userError {\n      ... on UnknownIdUserError {\n        ...unknownIdUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment unknownIdUserErrorFull on UnknownIdUserError {\n  ...userErrorFull\n  id\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
 export declare const PauseAutomateTaskDocument = "\n    mutation pauseAutomateTask($id: ID!) {\n  pauseAutomateTask(id: $id) {\n    automateTask {\n      ...automateTaskMeta\n    }\n    userError {\n      ... on UnknownIdUserError {\n        ...unknownIdUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment automateTaskMeta on AutomateTask {\n  id\n  paused\n  entry {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment unknownIdUserErrorFull on UnknownIdUserError {\n  ...userErrorFull\n  id\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
 export declare const ResumeAutomateTaskDocument = "\n    mutation resumeAutomateTask($id: ID!) {\n  resumeAutomateTask(id: $id) {\n    automateTask {\n      ...automateTaskMeta\n    }\n    userError {\n      ... on UnknownIdUserError {\n        ...unknownIdUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment automateTaskMeta on AutomateTask {\n  id\n  paused\n  entry {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    \n\n    fragment unknownIdUserErrorFull on UnknownIdUserError {\n  ...userErrorFull\n  id\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
 export declare const StartAutomateTaskDocument = "\n    mutation startAutomateTask($automateSessionId: ID!) {\n  startAutomateTask(automateSessionId: $automateSessionId) {\n    automateTask {\n      ...automateTaskMeta\n    }\n  }\n}\n    \n    fragment automateTaskMeta on AutomateTask {\n  id\n  paused\n  entry {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    ";
 export declare const ExportAutomateEntriesDocument = "\n    mutation exportAutomateEntries($input: ExportAutomateEntriesInput!) {\n  exportAutomateEntries(input: $input) {\n    export {\n      ...dataExportOnDemandMeta\n    }\n    error {\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment dataExportOnDemandMeta on DataExportOnDemand {\n  downloadUri\n  id\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    ";
-export declare const CreatedAutomateEntryRequestDocument = "\n    subscription createdAutomateEntryRequest($order: AutomateEntryRequestOrderInput, $filter: HTTPQLInput) {\n  createdAutomateEntryRequest(filter: $filter) {\n    automateEntryRequestEdge(order: $order) {\n      ...automateEntryRequestEdgeMeta\n    }\n    snapshot\n  }\n}\n    \n    fragment automateEntryRequestEdgeMeta on AutomateEntryRequestEdge {\n  __typename\n  node {\n    ...automateEntryRequestMeta\n  }\n  cursor\n}\n    \n\n    fragment automateEntryRequestMeta on AutomateEntryRequest {\n  __typename\n  sequenceId\n  automateEntryId\n  error\n  request {\n    ...requestMeta\n  }\n  payloads {\n    ...automateEntryRequestPayloadFull\n  }\n  extracts {\n    ...automateEntryRequestExtractFull\n  }\n}\n    \n\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    \n\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    \n\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    \n\n    fragment automateEntryRequestPayloadFull on AutomateEntryRequestPayload {\n  __typename\n  position\n  raw\n}\n    \n\n    fragment automateEntryRequestExtractFull on AutomateEntryExtract {\n  __typename\n  name\n  raw\n}\n    ";
+export declare const CreatedAutomateEntryRequestDocument = "\n    subscription createdAutomateEntryRequest($order: AutomateEntryRequestOrderInput, $filter: HTTPQLInput) {\n  createdAutomateEntryRequest(filter: $filter) {\n    automateEntryRequestEdge(order: $order) {\n      ...automateEntryRequestEdgeMeta\n    }\n    snapshot\n  }\n}\n    \n    fragment automateEntryRequestEdgeMeta on AutomateEntryRequestEdge {\n  __typename\n  node {\n    ...automateEntryRequestMeta\n  }\n  cursor\n}\n    \n\n    fragment automateEntryRequestMeta on AutomateEntryRequest {\n  __typename\n  sequenceId\n  automateEntryId\n  error\n  label\n  request {\n    ...requestMeta\n  }\n  payloads {\n    ...automateEntryRequestPayloadFull\n  }\n  extracts {\n    ...automateEntryRequestExtractFull\n  }\n}\n    \n\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    \n\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    \n\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    \n\n    fragment automateEntryRequestPayloadFull on AutomateEntryRequestPayload {\n  __typename\n  position\n  raw\n}\n    \n\n    fragment automateEntryRequestExtractFull on AutomateEntryExtract {\n  __typename\n  name\n  raw\n}\n    ";
+export declare const CreatedAutomateScriptLogDocument = "\n    subscription createdAutomateScriptLog {\n  createdAutomateScriptLog {\n    taskId\n    level\n    message\n    createdAt\n  }\n}\n    ";
 export declare const CreatedAutomateTaskDocument = "\n    subscription createdAutomateTask {\n  createdAutomateTask {\n    automateTaskEdge {\n      ...automateTaskEdgeMeta\n    }\n    snapshot\n  }\n}\n    \n    fragment automateTaskEdgeMeta on AutomateTaskEdge {\n  node {\n    ...automateTaskMeta\n  }\n}\n    \n\n    fragment automateTaskMeta on AutomateTask {\n  id\n  paused\n  entry {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    ";
-export declare const DeletedAutomateTaskDocument = "\n    subscription deletedAutomateTask {\n  deletedAutomateTask {\n    deletedAutomateTaskId\n    snapshot\n    status\n  }\n}\n    ";
+export declare const DeletedAutomateTaskDocument = "\n    subscription deletedAutomateTask {\n  deletedAutomateTask {\n    deletedAutomateTaskId\n    error {\n      __typename\n      ... on AutomateTaskUserError {\n        ...automateTaskUserErrorFull\n      }\n    }\n    snapshot\n    status\n  }\n}\n    \n    fragment automateTaskUserErrorFull on AutomateTaskUserError {\n  ...userErrorFull\n  automateTaskReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    ";
 export declare const UpdatedAutomateTaskDocument = "\n    subscription updatedAutomateTask {\n  updatedAutomateTask {\n    automateTaskEdge {\n      ...automateTaskEdgeMeta\n    }\n    snapshot\n  }\n}\n    \n    fragment automateTaskEdgeMeta on AutomateTaskEdge {\n  node {\n    ...automateTaskMeta\n  }\n}\n    \n\n    fragment automateTaskMeta on AutomateTask {\n  id\n  paused\n  entry {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    ";
 export declare const CreatedAutomateEntryDocument = "\n    subscription createdAutomateEntry {\n  createdAutomateEntry {\n    automateEntryEdge {\n      ...automateEntryEdgeMeta\n    }\n  }\n}\n    \n    fragment automateEntryEdgeMeta on AutomateEntryEdge {\n  node {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    ";
 export declare const UpdatedAutomateEntryDocument = "\n    subscription updatedAutomateEntry {\n  updatedAutomateEntry {\n    automateEntryEdge {\n      ...automateEntryEdgeMeta\n    }\n    snapshot\n  }\n}\n    \n    fragment automateEntryEdgeMeta on AutomateEntryEdge {\n  node {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    ";
 export declare const DeletedAutomateEntryDocument = "\n    subscription deletedAutomateEntry {\n  deletedAutomateEntry {\n    deletedAutomateEntryId\n  }\n}\n    ";
-export declare const CreatedAutomateSessionDocument = "\n    subscription createdAutomateSession {\n  createdAutomateSession {\n    automateSessionEdge {\n      node {\n        ...automateSessionMeta\n      }\n    }\n  }\n}\n    \n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  entries {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    ";
-export declare const UpdatedAutomateSessionDocument = "\n    subscription updatedAutomateSession {\n  updatedAutomateSession {\n    automateSessionEdge {\n      node {\n        ...automateSessionMeta\n      }\n    }\n    snapshot\n  }\n}\n    \n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  entries {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    ";
+export declare const CreatedAutomateSessionDocument = "\n    subscription createdAutomateSession {\n  createdAutomateSession {\n    automateSessionEdge {\n      node {\n        ...automateSessionMeta\n      }\n    }\n  }\n}\n    \n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  settings {\n    script {\n      __typename\n    }\n  }\n  entries {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    ";
+export declare const UpdatedAutomateSessionDocument = "\n    subscription updatedAutomateSession {\n  updatedAutomateSession {\n    automateSessionEdge {\n      node {\n        ...automateSessionMeta\n      }\n    }\n    snapshot\n  }\n}\n    \n    fragment automateSessionMeta on AutomateSession {\n  __typename\n  id\n  name\n  createdAt\n  settings {\n    script {\n      __typename\n    }\n  }\n  entries {\n    ...automateEntryMeta\n  }\n}\n    \n\n    fragment automateEntryMeta on AutomateEntry {\n  __typename\n  id\n  name\n  createdAt\n  session {\n    id\n  }\n}\n    ";
 export declare const DeletedAutomateSessionDocument = "\n    subscription deletedAutomateSession {\n  deletedAutomateSession {\n    deletedAutomateSessionId\n  }\n}\n    ";
 export declare const BackupsDocument = "\n    query backups {\n  backups {\n    ...backupMeta\n  }\n}\n    \n    fragment backupMeta on Backup {\n  __typename\n  id\n  name\n  path\n  size\n  status\n  createdAt\n  updatedAt\n  project {\n    id\n  }\n}\n    ";
 export declare const BackupUriDocument = "\n    query backupUri($id: ID!) {\n  backup(id: $id) {\n    downloadUri\n  }\n}\n    ";
@@ -48802,7 +49215,7 @@ export declare const DeletedTamperRuleCollectionDocument = "\n    subscription d
 export declare const OobSessionDocument = "\n    query oobSession {\n  oobSession {\n    ...oobSessionFull\n  }\n}\n    \n    fragment oobSessionFull on OOBSession {\n  hostname\n  createdAt\n}\n    ";
 export declare const OobInteractionsDocument = "\n    query oobInteractions($before: String, $last: Int!) {\n  oobInteractions(before: $before, last: $last) {\n    nodes {\n      ...oobInteractionFull\n    }\n    pageInfo {\n      ...pageInfoFull\n    }\n  }\n}\n    \n    fragment oobInteractionFull on OOBInteraction {\n  id\n  protocol\n  fullId\n  remoteAddress\n  metadata {\n    __typename\n    ... on OOBInteractionMetadataDns {\n      queryType\n    }\n    ... on OOBInteractionMetadataSmtp {\n      from\n    }\n  }\n  rawRequest\n  rawResponse\n  timestamp\n}\n    \n\n    fragment pageInfoFull on PageInfo {\n  __typename\n  hasPreviousPage\n  hasNextPage\n  startCursor\n  endCursor\n}\n    ";
 export declare const CreateOobSessionDocument = "\n    mutation createOobSession {\n  createOOBSession {\n    session {\n      ...oobSessionFull\n    }\n    error {\n      ... on OOBUserError {\n        ...oobUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n      ... on ReadOnlyUserError {\n        ...readOnlyUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment oobSessionFull on OOBSession {\n  hostname\n  createdAt\n}\n    \n\n    fragment oobUserErrorFull on OOBUserError {\n  ...userErrorFull\n  reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment readOnlyUserErrorFull on ReadOnlyUserError {\n  ...userErrorFull\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
-export declare const DeleteOobSessionDocument = "\n    mutation deleteOobSession {\n  deleteOOBSession {\n    deletedHostname\n    error {\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n      ... on ReadOnlyUserError {\n        ...readOnlyUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment readOnlyUserErrorFull on ReadOnlyUserError {\n  ...userErrorFull\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
+export declare const DeleteOobSessionDocument = "\n    mutation deleteOobSession {\n  deleteOOBSession {\n    deletedHostname\n    error {\n      ... on ReadOnlyUserError {\n        ...readOnlyUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment readOnlyUserErrorFull on ReadOnlyUserError {\n  ...userErrorFull\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
 export declare const ClearOobInteractionsDocument = "\n    mutation clearOobInteractions {\n  clearOOBInteractions {\n    deletedIds\n    error {\n      ... on PermissionDeniedUserError {\n        ...permissionDeniedUserErrorFull\n      }\n      ... on ReadOnlyUserError {\n        ...readOnlyUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment permissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...userErrorFull\n  permissionDeniedReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment readOnlyUserErrorFull on ReadOnlyUserError {\n  ...userErrorFull\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
 export declare const CreatedOobSessionDocument = "\n    subscription createdOobSession {\n  createdOOBSession {\n    session {\n      ...oobSessionFull\n    }\n  }\n}\n    \n    fragment oobSessionFull on OOBSession {\n  hostname\n  createdAt\n}\n    ";
 export declare const DeletedOobSessionDocument = "\n    subscription deletedOobSession {\n  deletedOOBSession {\n    deletedHostname\n  }\n}\n    ";
@@ -48830,7 +49243,7 @@ export declare const DeletedPluginPackageDataDocument = "\n    subscription dele
 export declare const SearchPluginPackagesDocument = "\n    query searchPluginPackages($term: String!) {\n  searchPluginPackages(term: $term) {\n    manifestId\n  }\n}\n    ";
 export declare const PluginPackageDocumentsDocument = "\n    query pluginPackageDocuments($manifestId: ID!) {\n  pluginPackageDocuments(manifestId: $manifestId) {\n    changelog\n    readme\n  }\n}\n    ";
 export declare const PortableSettingsDocument = "\n    query portableSettings {\n  viewer {\n    __typename\n    ... on CloudUser {\n      id\n      portableSettings {\n        data\n      }\n    }\n    ... on GuestUser {\n      id\n      portableSettings {\n        data\n      }\n    }\n  }\n}\n    ";
-export declare const PreviewPortableSettingsDocument = "\n    query previewPortableSettings($data: JSON!, $subsets: [PortableSettingsSubset!]!) {\n  viewer {\n    __typename\n    ... on CloudUser {\n      id\n      previewPortableSettings(data: $data, subsets: $subsets) {\n        ...portableSettingsPreviewFull\n      }\n    }\n    ... on GuestUser {\n      id\n      previewPortableSettings(data: $data, subsets: $subsets) {\n        ...portableSettingsPreviewFull\n      }\n    }\n  }\n}\n    \n    fragment portableSettingsPreviewFull on PortableSettingsPreview {\n  __typename\n  new {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  collisions {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    before\n    after\n  }\n  deletes {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  issues {\n    __typename\n    ... on UnknownPortableSettings {\n      data\n    }\n    ... on DuplicatePortableSettings {\n      setting {\n        ...portableSettingRefFull\n      }\n      selected\n      rejected\n    }\n  }\n  revision {\n    __typename\n    storage\n    acknowledgement\n  }\n}\n    \n\n    fragment portableSettingRefFull on PortableSettingRef {\n  __typename\n  subset\n  identifier\n}\n    ";
+export declare const PreviewPortableSettingsDocument = "\n    query previewPortableSettings($data: JSON!, $subsets: [PortableSettingsSubset!]!) {\n  viewer {\n    __typename\n    ... on CloudUser {\n      id\n      previewPortableSettings(data: $data, subsets: $subsets) {\n        ...portableSettingsPreviewFull\n      }\n    }\n    ... on GuestUser {\n      id\n      previewPortableSettings(data: $data, subsets: $subsets) {\n        ...portableSettingsPreviewFull\n      }\n    }\n  }\n}\n    \n    fragment portableSettingsPreviewFull on PortableSettingsPreview {\n  __typename\n  new {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  collisions {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    before\n    after\n  }\n  deletes {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  issues {\n    __typename\n    ... on UnknownPortableSettings {\n      data\n    }\n    ... on DuplicatePortableSettings {\n      setting {\n        ...portableSettingRefFull\n      }\n      selected\n      rejected\n    }\n    ... on PortableSettingsSkippedSubset {\n      ...portableSettingsSkippedSubsetFull\n    }\n  }\n  subsets\n  revisions {\n    __typename\n    subset\n    storage\n    acknowledgement\n  }\n}\n    \n\n    fragment portableSettingRefFull on PortableSettingRef {\n  __typename\n  subset\n  identifier\n}\n    \n\n    fragment portableSettingsSkippedSubsetFull on PortableSettingsSkippedSubset {\n  __typename\n  subset\n  reason\n}\n    ";
 export declare const UpdatePortableSettingsDocument = "\n    mutation updatePortableSettings($input: UpdatePortableSettingsInput!) {\n  updatePortableSettings(input: $input) {\n    settings {\n      data\n    }\n  }\n}\n    ";
 export declare const ExportPortableSettingsDocument = "\n    mutation exportPortableSettings($input: ExportPortableSettingsInput!) {\n  exportPortableSettings(input: $input) {\n    ...dataExportOnDemandMeta\n  }\n}\n    \n    fragment dataExportOnDemandMeta on DataExportOnDemand {\n  downloadUri\n  id\n}\n    ";
 export declare const ApplyPortableSettingsImportDocument = "\n    mutation applyPortableSettingsImport($input: ApplyPortableSettingsImportInput!) {\n  applyPortableSettingsImport(input: $input) {\n    id\n    errors\n    summary {\n      __typename\n      ... on PortableSettingsSummary {\n        imported\n        overwritten\n        skipped\n      }\n    }\n  }\n}\n    ";
@@ -48914,6 +49327,11 @@ export declare const ScopesDocument = "\n    query scopes {\n  scopes {\n    ...
 export declare const CreatedScopeDocument = "\n    subscription createdScope {\n  createdScope {\n    scopeEdge {\n      node {\n        ...scopeFull\n      }\n    }\n    snapshot\n  }\n}\n    \n    fragment scopeFull on Scope {\n  __typename\n  id\n  name\n  allowlist\n  denylist\n  indexed\n}\n    ";
 export declare const UpdatedScopeDocument = "\n    subscription updatedScope {\n  updatedScope {\n    scopeEdge {\n      node {\n        ...scopeFull\n      }\n    }\n    snapshot\n  }\n}\n    \n    fragment scopeFull on Scope {\n  __typename\n  id\n  name\n  allowlist\n  denylist\n  indexed\n}\n    ";
 export declare const DeletedScopeDocument = "\n    subscription deletedScope {\n  deletedScope {\n    deletedScopeId\n  }\n}\n    ";
+export declare const SettingsSnapshotsDocument = "\n    query settingsSnapshots {\n  viewer {\n    __typename\n    ... on CloudUser {\n      id\n      settingsSnapshots {\n        ...settingsSnapshotFull\n      }\n    }\n  }\n}\n    \n    fragment settingsSnapshotFull on SettingsSnapshot {\n  __typename\n  name\n  createdAt\n}\n    ";
+export declare const PreviewSettingsSnapshotDocument = "\n    query previewSettingsSnapshot($name: String!, $subsets: [PortableSettingsSubset!]!) {\n  viewer {\n    __typename\n    ... on CloudUser {\n      id\n      previewSettingsSnapshot(name: $name, subsets: $subsets) {\n        ...settingsSnapshotPreviewFull\n      }\n    }\n  }\n}\n    \n    fragment settingsSnapshotPreviewFull on SettingsSnapshotPreview {\n  __typename\n  name\n  createdAt\n  preview {\n    ...portableSettingsPreviewFull\n  }\n}\n    \n\n    fragment portableSettingsPreviewFull on PortableSettingsPreview {\n  __typename\n  new {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  collisions {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    before\n    after\n  }\n  deletes {\n    __typename\n    setting {\n      ...portableSettingRefFull\n    }\n    value\n  }\n  issues {\n    __typename\n    ... on UnknownPortableSettings {\n      data\n    }\n    ... on DuplicatePortableSettings {\n      setting {\n        ...portableSettingRefFull\n      }\n      selected\n      rejected\n    }\n    ... on PortableSettingsSkippedSubset {\n      ...portableSettingsSkippedSubsetFull\n    }\n  }\n  subsets\n  revisions {\n    __typename\n    subset\n    storage\n    acknowledgement\n  }\n}\n    \n\n    fragment portableSettingRefFull on PortableSettingRef {\n  __typename\n  subset\n  identifier\n}\n    \n\n    fragment portableSettingsSkippedSubsetFull on PortableSettingsSkippedSubset {\n  __typename\n  subset\n  reason\n}\n    ";
+export declare const UploadSettingsSnapshotDocument = "\n    mutation uploadSettingsSnapshot($input: UploadSettingsSnapshotInput!) {\n  uploadSettingsSnapshot(input: $input) {\n    created\n    snapshot {\n      ...settingsSnapshotFull\n    }\n    error {\n      ... on CloudUserError {\n        ...cloudUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment settingsSnapshotFull on SettingsSnapshot {\n  __typename\n  name\n  createdAt\n}\n    \n\n    fragment cloudUserErrorFull on CloudUserError {\n  ...userErrorFull\n  cloudReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
+export declare const DeleteSettingsSnapshotDocument = "\n    mutation deleteSettingsSnapshot($name: String!) {\n  deleteSettingsSnapshot(name: $name) {\n    deletedName\n    error {\n      ... on CloudUserError {\n        ...cloudUserErrorFull\n      }\n      ... on OtherUserError {\n        ...otherUserErrorFull\n      }\n    }\n  }\n}\n    \n    fragment cloudUserErrorFull on CloudUserError {\n  ...userErrorFull\n  cloudReason: reason\n}\n    \n\n    fragment userErrorFull on UserError {\n  __typename\n  code\n}\n    \n\n    fragment otherUserErrorFull on OtherUserError {\n  ...userErrorFull\n}\n    ";
+export declare const ViewerSettingsSnapshotsChangedDocument = "\n    subscription viewerSettingsSnapshotsChanged {\n  viewerSettingsSnapshotsChanged {\n    userId\n  }\n}\n    ";
 export declare const SitemapRootEntriesDocument = "\n    query sitemapRootEntries($scopeId: ID) {\n  sitemapRootEntries(scopeId: $scopeId) {\n    edges {\n      ...sitemapEntryEdgeMeta\n    }\n  }\n}\n    \n    fragment sitemapEntryEdgeMeta on SitemapEntryEdge {\n  __typename\n  cursor\n  node {\n    ...sitemapEntryMeta\n  }\n}\n    \n\n    fragment sitemapEntryMeta on SitemapEntry {\n  __typename\n  id\n  label\n  kind\n  parentId\n  metadata {\n    ... on SitemapEntryMetadataDomain {\n      isTls\n      port\n    }\n  }\n  hasDescendants\n}\n    ";
 export declare const SitemapEntryChildrenDocument = "\n    query sitemapEntryChildren($id: ID!) {\n  sitemapDescendantEntries(parentId: $id, depth: DIRECT) {\n    edges {\n      cursor\n      node {\n        ...sitemapEntryMeta\n      }\n    }\n  }\n}\n    \n    fragment sitemapEntryMeta on SitemapEntry {\n  __typename\n  id\n  label\n  kind\n  parentId\n  metadata {\n    ... on SitemapEntryMetadataDomain {\n      isTls\n      port\n    }\n  }\n  hasDescendants\n}\n    ";
 export declare const SitemapEntryRequestsDocument = "\n    query sitemapEntryRequests($id: ID!, $after: String, $before: String, $first: Int, $last: Int) {\n  sitemapEntry(id: $id) {\n    ...sitemapEntryMeta\n    requests(after: $after, before: $before, first: $first, last: $last) {\n      edges {\n        cursor\n        node {\n          ...requestMeta\n        }\n      }\n    }\n  }\n}\n    \n    fragment sitemapEntryMeta on SitemapEntry {\n  __typename\n  id\n  label\n  kind\n  parentId\n  metadata {\n    ... on SitemapEntryMetadataDomain {\n      isTls\n      port\n    }\n  }\n  hasDescendants\n}\n    \n\n    fragment requestMeta on Request {\n  __typename\n  id\n  host\n  port\n  path\n  query\n  method\n  edited\n  isTls\n  sni\n  length\n  alteration\n  metadata {\n    ...requestMetadataFull\n  }\n  fileExtension\n  source\n  createdAt\n  response {\n    ...responseMeta\n  }\n  stream {\n    id\n  }\n}\n    \n\n    fragment requestMetadataFull on RequestMetadata {\n  __typename\n  id\n  color\n}\n    \n\n    fragment responseMeta on Response {\n  __typename\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  alteration\n  edited\n  downloadUri\n}\n    ";
@@ -49049,6 +49467,7 @@ export declare function getSdk<C>(requester: Requester<C>): {
     startAutomateTask(variables: StartAutomateTaskMutationVariables, options?: C): Promise<StartAutomateTaskMutation>;
     exportAutomateEntries(variables: ExportAutomateEntriesMutationVariables, options?: C): Promise<ExportAutomateEntriesMutation>;
     createdAutomateEntryRequest(variables?: CreatedAutomateEntryRequestSubscriptionVariables, options?: C): AsyncIterable<CreatedAutomateEntryRequestSubscription>;
+    createdAutomateScriptLog(variables?: CreatedAutomateScriptLogSubscriptionVariables, options?: C): AsyncIterable<CreatedAutomateScriptLogSubscription>;
     createdAutomateTask(variables?: CreatedAutomateTaskSubscriptionVariables, options?: C): AsyncIterable<CreatedAutomateTaskSubscription>;
     deletedAutomateTask(variables?: DeletedAutomateTaskSubscriptionVariables, options?: C): AsyncIterable<DeletedAutomateTaskSubscription>;
     updatedAutomateTask(variables?: UpdatedAutomateTaskSubscriptionVariables, options?: C): AsyncIterable<UpdatedAutomateTaskSubscription>;
@@ -49322,6 +49741,11 @@ export declare function getSdk<C>(requester: Requester<C>): {
     createdScope(variables?: CreatedScopeSubscriptionVariables, options?: C): AsyncIterable<CreatedScopeSubscription>;
     updatedScope(variables?: UpdatedScopeSubscriptionVariables, options?: C): AsyncIterable<UpdatedScopeSubscription>;
     deletedScope(variables?: DeletedScopeSubscriptionVariables, options?: C): AsyncIterable<DeletedScopeSubscription>;
+    settingsSnapshots(variables?: SettingsSnapshotsQueryVariables, options?: C): Promise<SettingsSnapshotsQuery>;
+    previewSettingsSnapshot(variables: PreviewSettingsSnapshotQueryVariables, options?: C): Promise<PreviewSettingsSnapshotQuery>;
+    uploadSettingsSnapshot(variables: UploadSettingsSnapshotMutationVariables, options?: C): Promise<UploadSettingsSnapshotMutation>;
+    deleteSettingsSnapshot(variables: DeleteSettingsSnapshotMutationVariables, options?: C): Promise<DeleteSettingsSnapshotMutation>;
+    viewerSettingsSnapshotsChanged(variables?: ViewerSettingsSnapshotsChangedSubscriptionVariables, options?: C): AsyncIterable<ViewerSettingsSnapshotsChangedSubscription>;
     sitemapRootEntries(variables?: SitemapRootEntriesQueryVariables, options?: C): Promise<SitemapRootEntriesQuery>;
     sitemapEntryChildren(variables: SitemapEntryChildrenQueryVariables, options?: C): Promise<SitemapEntryChildrenQuery>;
     sitemapEntryRequests(variables: SitemapEntryRequestsQueryVariables, options?: C): Promise<SitemapEntryRequestsQuery>;
